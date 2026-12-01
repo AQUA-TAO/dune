@@ -114,16 +114,16 @@ function renderSettings(host){
       <div class="vh"><h3>主题</h3><span class="tag-soft">8 套 · 各配专属背景乐</span></div>
       <div class="theme-grid">
         ${THEMES.map(t => `<div class="theme-card ${s.theme===t.id?'on':''}" data-theme="${t.id}">
-          <div class="theme-swatch" style="background:${t.sw}"></div><b>${t.name}</b><span class="theme-arch">${t.arch}</span><small>${t.desc}</small></div>`).join('')}
+          <div class="theme-swatch" style="background:${t.sw};${(t.photo && typeof MEDIA_SWATCH!=='undefined' && MEDIA_SWATCH[t.id]) ? 'background-image:url(' + MEDIA_SWATCH[t.id] + ');background-size:cover' : ''}"></div><b>${t.name}</b><span class="theme-arch">${t.arch}</span><small>${t.desc}</small></div>`).join('')}
       </div>
-      <div class="field" style="margin-top:16px"><label>背景音乐（沙之乐 · 每主题专属曲目，Web Audio 作曲）</label>
+      <div class="field" style="margin-top:16px"><label>背景音乐（每主题一首内嵌免版权曲 · 60 秒循环）</label>
         <div class="seg"><button data-bgm="1" class="${s.bgm?'on':''}">播放</button><button data-bgm="0" class="${!s.bgm?'on':''}">关闭</button></div>
         <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
           <span style="font-size:12px;color:var(--ink3)">音量</span>
           <input type="range" id="sBgmVol" min="5" max="100" value="${Math.round((s.bgmVol||.35)*100)}" style="flex:1;accent-color:var(--accent)">
           <span id="sBgmVolV" style="font-size:12px;color:var(--ink2);min-width:34px">${Math.round((s.bgmVol||.35)*100)}%</span>
         </div>
-        <div class="pwd-meta">当前曲目：${themeConf().name} · ${themeConf().arch}风（${({guzheng:'五声拨弦+萧',harpsichord:'大键琴分解和弦',drone:'异域 drone+钟',pad:'弦乐 pad+磬',folk:'民谣拨弦'})[themeConf().bgm.drive] || '程序作曲'}）· 切主题自动换乐</div>
+        <div class="pwd-meta">当前曲目：${DuneBGM.info() || (typeof MEDIA_BGM!=='undefined' && MEDIA_BGM[s.theme] ? MEDIA_BGM[s.theme].name : '—')} · 切主题自动换乐 · 内嵌 MP3 · Pixabay Content License（免费商用 · 无需署名）</div>
       </div>
       <div class="field"><label>动效</label>
         <div class="seg"><button data-lm="0" class="${!s.lowMotion?'on':''}">流畅（全动效）</button><button data-lm="1" class="${s.lowMotion?'on':''}">节能（低动效）</button></div>
@@ -199,6 +199,7 @@ function bindSettings(host){
   host.querySelectorAll('.theme-card').forEach(c => c.addEventListener('click', () => {
     s.theme = c.dataset.theme; flushSave();
     document.documentElement.dataset.theme = s.theme;
+    applyThemeBg();
     if (s.bgm){ DuneSFX.wake(); DuneBGM.setTheme(s.theme); }
     renderSettings(host); toast('已换上「' + themeConf().name + '」' + (s.bgm ? ' · 乐已换' : ''), 'ok');
   }));
@@ -206,7 +207,7 @@ function bindSettings(host){
     s.bgm = b.dataset.bgm === '1'; flushSave();
     refreshBgmBtn();
     host.querySelectorAll('[data-bgm]').forEach(x => x.classList.toggle('on', x === b));
-    if (s.bgm){ DuneSFX.wake(); DuneBGM.start(s.theme); toast('♪ ' + themeConf().arch + ' · ' + themeConf().name, 'ok'); }
+    if (s.bgm){ DuneSFX.wake(); DuneBGM.start(s.theme); toast('♪ ' + (DuneBGM.info() || themeConf().name), 'ok'); }
     else DuneBGM.stop();
   }));
   const vol = host.querySelector('#sBgmVol');

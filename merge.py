@@ -5,7 +5,8 @@
 import sys, io, os
 
 PARTS = ["p1_head.html", "p2_data.js", "p3_core.js", "p4a_ui.js",
-         "p4b_ui.js", "p4c_ui.js", "p5_extra.js", "p6_smart.js"]
+         "p4b_ui.js", "p4c_ui.js", "p5_extra.js", "p6_smart.js",
+         "p7_media.js"]
 TAIL = "</script>\n</body>\n</html>\n"
 
 def find_src(base):

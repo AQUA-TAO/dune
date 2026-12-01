@@ -1,7 +1,7 @@
-/* ============ 沙丘 · p2 数据与常量（v3.0 世界建筑主题版） ============ */
+/* ============ 沙丘 · p2 数据与常量（v3.1 性能与真实媒体版） ============ */
 'use strict';
 
-const DUNE_VERSION = '3.0.0';
+const DUNE_VERSION = '3.1.0';
 const DUNE_VAULT_KEY = 'dune_vault_v1';
 
 // —— 支出分类 ——
@@ -31,31 +31,20 @@ function catInfo(catId, income){
   return list.find(c => c.id === catId) || list[list.length-1];
 }
 
-/* ============ 主题（沙丘4 + 世界建筑4），每套含 BGM 音乐配置 ============ */
-/* BGM 配置说明：
-   scale  半音阶相对 root 的音阶（0=根音）
-   root   主音频率（Hz）
-   bpm    节拍；drive 节奏型 'guzheng'|'harpsichord'|'drone'|'pad'|'folk'
-   chords 低音进行（度数列表，每项一个小节根音相对 scale 的索引）
-   timbre 音色组合开关 */
+/* ============ 主题（沙丘4 + 世界建筑4） ============
+   photo：有内嵌背景图（MEDIA_BG，Pixabay Content License 免费商用）
+   veil ：背景图上的主题色纱罩（上下浓中段透，保证文字可读）
+   每主题一首内嵌免版权 BGM（MEDIA_BGM，60 秒循环） */
 const THEMES = [
-  {id:'starry', name:'星夜沙丘', desc:'深空蓝紫 · 金沙霓虹', sw:'linear-gradient(160deg,#0b0e17,#3a2f6a)', arch:'沙丘',
-   bgm:{root:220, scale:[0,3,5,7,10], bpm:52, drive:'pad', chords:[0,3,4,2], vol:.5}},
-  {id:'dawn',   name:'荒漠黎明', desc:'暖米白 · 晨光橙金', sw:'linear-gradient(160deg,#f7efe2,#f4c98a)', arch:'沙丘',
-   bgm:{root:262, scale:[0,2,4,7,9], bpm:64, drive:'folk', chords:[0,3,4,3], vol:.45}},
-  {id:'oasis',  name:'绿洲月色', desc:'深青绿 · 薄荷荧光', sw:'linear-gradient(160deg,#07211f,#1a5c4f)', arch:'沙丘',
-   bgm:{root:196, scale:[0,2,3,7,8], bpm:58, drive:'pad', chords:[0,2,3,1], vol:.42}},
-  {id:'ember',  name:'熔金余烬', desc:'炭黑棕 · 炽金橙红', sw:'linear-gradient(160deg,#150d0a,#5c2a10)', arch:'沙丘',
-   bgm:{root:165, scale:[0,1,5,7,8], bpm:48, drive:'drone', chords:[0,1,0,1], vol:.5}},
+  {id:'starry', name:'星夜沙丘', desc:'深空蓝紫 · 银河入梦', sw:'linear-gradient(160deg,#0b0e17,#3a2f6a)', photo:true, veil:'rgba(11,14,23,.78)', arch:'沙丘'},
+  {id:'dawn',   name:'荒漠黎明', desc:'暖米白 · 晨光橙金', sw:'linear-gradient(160deg,#f7efe2,#f4c98a)', photo:false, arch:'沙丘'},
+  {id:'oasis',  name:'绿洲月色', desc:'深青绿 · 棕橺倒影', sw:'linear-gradient(160deg,#07211f,#1a5c4f)', photo:true, veil:'rgba(7,33,31,.76)', arch:'沙丘'},
+  {id:'ember',  name:'熔金余烬', desc:'炭黑棕 · 炽金橙红', sw:'linear-gradient(160deg,#150d0a,#5c2a10)', photo:false, arch:'沙丘'},
   /* —— 世界建筑主题 —— */
-  {id:'greatwall', name:'长城烽火', desc:'青灰砖 · 朱砂垛口 · 国风五声', sw:'linear-gradient(160deg,#2b3138,#8a2f26)', arch:'长城',
-   bgm:{root:294, scale:[0,2,4,7,9], bpm:56, drive:'guzheng', chords:[0,4,3,4], vol:.55}},
-  {id:'pyramid', name:'金字塔法老', desc:'狮身金面 · 青金石 · 异域', sw:'linear-gradient(160deg,#1f1608,#7a5a1c)', arch:'金字塔',
-   bgm:{root:196, scale:[0,1,4,5,7,8,11], bpm:50, drive:'drone', chords:[0,0,3,3], vol:.5}},
-  {id:'louvre', name:'卢浮宫鎏金', desc:'大理石白 · 金线脚 · 宫廷', sw:'linear-gradient(160deg,#f5f1e8,#c9a86a)', arch:'卢浮宫',
-   bgm:{root:262, scale:[0,2,4,5,7,9,11], bpm:72, drive:'harpsichord', chords:[0,3,4,3], vol:.45}},
-  {id:'petersburg', name:'冬宫极光', desc:'极光蓝 · 洋葱金顶 · 悠远', sw:'linear-gradient(160deg,#0a1626,#1c5f6e)', arch:'冬宫',
-   bgm:{root:220, scale:[0,2,3,5,7,8,10], bpm:54, drive:'pad', chords:[0,5,3,4], vol:.5}}
+  {id:'greatwall', name:'长城烽火', desc:'晨光金山 · 砖云垛口 · 华韵古筝', sw:'linear-gradient(160deg,#2b3138,#8a2f26)', photo:true, veil:'rgba(26,30,36,.70)', arch:'长城'},
+  {id:'pyramid', name:'金字塔法老', desc:'吉萨烈日 · 狮身金面 · 沙海乌德', sw:'linear-gradient(160deg,#1f1608,#7a5a1c)', photo:true, veil:'rgba(20,14,6,.66)', arch:'金字塔'},
+  {id:'louvre', name:'卢浮宫鴝金', desc:'月夜鴝金 · 大理石白 · 宫廷键琴', sw:'linear-gradient(160deg,#f5f1e8,#c9a86a)', photo:true, veil:'rgba(243,238,228,.74)', arch:'卢浮宫'},
+  {id:'petersburg', name:'冬宫极光', desc:'叶宫广场 · 极光蓝金 · 宫廷弦音', sw:'linear-gradient(160deg,#0a1626,#1c5f6e)', photo:true, veil:'rgba(9,18,32,.70)', arch:'冬宫'}
 ];
 
 // —— 工资模板 / 信封 / 快捷 ——

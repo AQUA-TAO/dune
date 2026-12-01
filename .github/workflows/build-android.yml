@@ -59,10 +59,10 @@ jobs:
       - name: Rename APK
         run: |
           cd android/app/build/outputs/apk/release
-          cp app-release.apk dune-3.0.0.apk
+          cp app-release.apk dune-3.1.0.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: dune-apk
-          path: android/app/build/outputs/apk/release/dune-3.0.0.apk
+          path: android/app/build/outputs/apk/release/dune-3.1.0.apk

@@ -160,12 +160,24 @@ function renderUnlock(hint){
 async function enterApp(){
   normalizeStore();
   document.documentElement.dataset.theme = STORE.settings.theme;
+  applyThemeBg();
   document.body.classList.toggle('dune-low-motion', !!STORE.settings.lowMotion);
   loginView().hidden = true; appEl().hidden = false;
   buildNav();
   go('dash');
   startIdleWatch();
   refreshGold(false);
+}
+
+/* —— 主题背景图应用（v3.1：主题切换 → 背景照片 + 主题色纱罩同步变化） —— */
+function applyThemeBg(){
+  const el = document.getElementById('bgPhoto');
+  if (!el) return;
+  const t = themeConf();
+  const img = (t.photo && typeof MEDIA_BG !== 'undefined' && MEDIA_BG[t.id]) || '';
+  el.style.backgroundImage = img ? 'url("' + img + '")' : '';
+  el.style.setProperty('--bg-veil', t.veil || 'rgba(11,14,23,.74)');
+  el.classList.toggle('has-photo', !!img);
 }
 function lock(){
   KEY = null; clearTimeout(_saveTimer);
