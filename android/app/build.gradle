@@ -1,11 +1,11 @@
 // 沙丘 · app 模块：WebView 壳，assets 内嵌离线 HTML
-def keystorePropsFile = rootProject.file('dune.keystore.properties')
-def keystoreProps = new Properties()
-if (keystorePropsFile.exists()) keystoreProps.load(new FileInputStream(keystorePropsFile))
-
 plugins {
     id 'com.android.application'
 }
+
+def keystorePropsFile = rootProject.file('dune.keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) keystoreProps.load(new FileInputStream(keystorePropsFile))
 
 android {
     namespace 'com.dune.sand'
