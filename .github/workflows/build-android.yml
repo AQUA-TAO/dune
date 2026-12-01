@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write      # 回推自动生成的签名 keystore 需要
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +30,7 @@ jobs:
 
       - name: Embed HTML into APK assets
         run: |
+          mkdir -p android/app/src/main/assets
           cp dist/dune.html android/app/src/main/assets/dune.html
 
       # 首次运行生成发布签名（私有仓库内保管；后续构建复用保证可覆盖安装）
