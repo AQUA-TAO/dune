@@ -1,10 +1,10 @@
-/* ============ 沙丘 · p2 数据与常量（v2.0 阿努比斯的天平） ============ */
+/* ============ 沙丘 · p2 数据与常量（v3.0 世界建筑主题版） ============ */
 'use strict';
 
-const DUNE_VERSION = '2.0.0';
-const DUNE_VAULT_KEY = 'dune_vault_v1';   // 1.x 数据可直接兼容升级
+const DUNE_VERSION = '3.0.0';
+const DUNE_VAULT_KEY = 'dune_vault_v1';
 
-// —— 支出分类（快捷键 qk:true 的显示在计算器快捷条）——
+// —— 支出分类 ——
 const EXPENSE_CATS = [
   {id:'food',   name:'餐饮',  qk:'早餐',  color:'#e8b04b'},
   {id:'meal',   name:'正餐',  qk:'正餐',  color:'#d98f18'},
@@ -18,7 +18,6 @@ const EXPENSE_CATS = [
   {id:'health', name:'医疗',  color:'#5ad88b'},
   {id:'other',  name:'其他',  color:'#a8a29e'}
 ];
-// —— 收入分类 ——
 const INCOME_CATS = [
   {id:'salary', name:'工资',   color:'#5ad88b'},
   {id:'bonus',  name:'奖金',   color:'#37c6d8'},
@@ -32,15 +31,34 @@ function catInfo(catId, income){
   return list.find(c => c.id === catId) || list[list.length-1];
 }
 
-// —— 主题 ——
+/* ============ 主题（沙丘4 + 世界建筑4），每套含 BGM 音乐配置 ============ */
+/* BGM 配置说明：
+   scale  半音阶相对 root 的音阶（0=根音）
+   root   主音频率（Hz）
+   bpm    节拍；drive 节奏型 'guzheng'|'harpsichord'|'drone'|'pad'|'folk'
+   chords 低音进行（度数列表，每项一个小节根音相对 scale 的索引）
+   timbre 音色组合开关 */
 const THEMES = [
-  {id:'starry', name:'星夜沙丘', desc:'深空蓝紫 · 金沙霓虹', sw:'linear-gradient(160deg,#0b0e17,#3a2f6a)'},
-  {id:'dawn',   name:'荒漠黎明', desc:'暖米白 · 晨光橙金', sw:'linear-gradient(160deg,#f7efe2,#f4c98a)'},
-  {id:'oasis',  name:'绿洲月色', desc:'深青绿 · 薄荷荧光', sw:'linear-gradient(160deg,#07211f,#1a5c4f)'},
-  {id:'ember',  name:'熔金余烬', desc:'炭黑棕 · 炽金橙红', sw:'linear-gradient(160deg,#150d0a,#5c2a10)'}
+  {id:'starry', name:'星夜沙丘', desc:'深空蓝紫 · 金沙霓虹', sw:'linear-gradient(160deg,#0b0e17,#3a2f6a)', arch:'沙丘',
+   bgm:{root:220, scale:[0,3,5,7,10], bpm:52, drive:'pad', chords:[0,3,4,2], vol:.5}},
+  {id:'dawn',   name:'荒漠黎明', desc:'暖米白 · 晨光橙金', sw:'linear-gradient(160deg,#f7efe2,#f4c98a)', arch:'沙丘',
+   bgm:{root:262, scale:[0,2,4,7,9], bpm:64, drive:'folk', chords:[0,3,4,3], vol:.45}},
+  {id:'oasis',  name:'绿洲月色', desc:'深青绿 · 薄荷荧光', sw:'linear-gradient(160deg,#07211f,#1a5c4f)', arch:'沙丘',
+   bgm:{root:196, scale:[0,2,3,7,8], bpm:58, drive:'pad', chords:[0,2,3,1], vol:.42}},
+  {id:'ember',  name:'熔金余烬', desc:'炭黑棕 · 炽金橙红', sw:'linear-gradient(160deg,#150d0a,#5c2a10)', arch:'沙丘',
+   bgm:{root:165, scale:[0,1,5,7,8], bpm:48, drive:'drone', chords:[0,1,0,1], vol:.5}},
+  /* —— 世界建筑主题 —— */
+  {id:'greatwall', name:'长城烽火', desc:'青灰砖 · 朱砂垛口 · 国风五声', sw:'linear-gradient(160deg,#2b3138,#8a2f26)', arch:'长城',
+   bgm:{root:294, scale:[0,2,4,7,9], bpm:56, drive:'guzheng', chords:[0,4,3,4], vol:.55}},
+  {id:'pyramid', name:'金字塔法老', desc:'狮身金面 · 青金石 · 异域', sw:'linear-gradient(160deg,#1f1608,#7a5a1c)', arch:'金字塔',
+   bgm:{root:196, scale:[0,1,4,5,7,8,11], bpm:50, drive:'drone', chords:[0,0,3,3], vol:.5}},
+  {id:'louvre', name:'卢浮宫鎏金', desc:'大理石白 · 金线脚 · 宫廷', sw:'linear-gradient(160deg,#f5f1e8,#c9a86a)', arch:'卢浮宫',
+   bgm:{root:262, scale:[0,2,4,5,7,9,11], bpm:72, drive:'harpsichord', chords:[0,3,4,3], vol:.45}},
+  {id:'petersburg', name:'冬宫极光', desc:'极光蓝 · 洋葱金顶 · 悠远', sw:'linear-gradient(160deg,#0a1626,#1c5f6e)', arch:'冬宫',
+   bgm:{root:220, scale:[0,2,3,5,7,8,10], bpm:54, drive:'pad', chords:[0,5,3,4], vol:.5}}
 ];
 
-// —— 工资明细默认模板（+ 加项 / − 扣项）——
+// —— 工资模板 / 信封 / 快捷 ——
 const WAGE_TEMPLATE = [
   {name:'基本工资', sign:1},
   {name:'绩效/课时费', sign:1},
@@ -48,40 +66,33 @@ const WAGE_TEMPLATE = [
   {name:'五险一金（个人）', sign:-1},
   {name:'个人所得税', sign:-1}
 ];
-
-// —— 四信封（YNAB 式「给每笔钱分配任务」本土化）——
 const ENVELOPES = [
   {id:'must',   name:'必要', dot:'#ff6b6b', desc:'房租水电 · 必须'},
   {id:'save',   name:'储蓄', dot:'#4cc9f0', desc:'应急金 · 攒塔'},
   {id:'invest', name:'投资', dot:'#e8b04b', desc:'黄金 · 稳定币'},
   {id:'flex',   name:'弹性', dot:'#8f7cf0', desc:'享乐 · 自由'}
 ];
-
-// —— 计算器默认快捷分类 ——
 const QUICK_DEFAULT = ['早餐','正餐','交通','日用','购物'];
 
-// —— 数据源常量（与小金猪同源链路）——
+/* —— 数据源 —— */
 const GOLD_APIS = {
   piggy:  'https://myok888.top/gold/api/price/today',
   spot:   'https://api.gold-api.com/price/XAU',
-  fx:     'https://api.frankfurter.dev/v1/latest?base=USD&symbols=CNY'
+  fx:     'https://api.frankfurter.dev/v1/latest?base=USD&symbols=CNY',
+  fxHist: 'https://api.frankfurter.dev/v1/{d0}..{d1}?base=USD&symbols=CNY'   // 30 天 USDT/CNY 折线
 };
+const PROXY_BASE = 'http://127.0.0.1:8730';       // 联网服务.py（可选增强）
+const SINA_K  = PROXY_BASE + '/p/k?days=';          // 黄金日 K（新浪转发）
 const GRAM_PER_OZ = 31.1034768;
 
-// —— 判决文案 ——
+// —— 判决 ——
 const VERDICTS = {
   buy:  {cls:'jv-buy',  text:'撒 沙 成 路', hint:'值得买：天平向欲望倾斜'},
   wait: {cls:'jv-wait', text:'风 未 起 时', hint:'再等等：天平仍在摇摆'},
   swap: {cls:'jv-swap', text:'聚 沙 成 塔', hint:'换金更值：天平向黄金倾斜'}
 };
 
-/* ============ 沙丘审判 2.0 · 五维评价体系 ============ */
-/* 学术依据（界面同步展示）：
-   D1 财务底盘 —— Thaler「心理账户」(1985, JCR)：预算隶属特定心理账户，超支破坏账户平衡
-   D2 质价比   —— Zeithaml「顾客感知价值」(1988, JM)：感知利益 ÷ 感知成本；次用成本法
-   D3 季节契合 —— 季节性消费研究：当季刚需效用高，反季折扣需计资金占用
-   D4 情绪状态 —— 冲动购买三型（Stern 1962）；自我损耗（Baumeister 1998）；冷静期跨期选择（陈发动等 2024）
-   D5 机会成本 —— 积沙成塔核心：以现货黄金克价计重 */
+/* —— 五维评价体系（学术依据）—— */
 const DIMENSIONS = [
   {id:'finance', name:'财务底盘', weight:30, src:'Thaler·心理账户(1985)'},
   {id:'quality', name:'质价比',   weight:25, src:'Zeithaml·感知价值(1988)'},
@@ -117,7 +128,7 @@ const DURABILITY_OPTS = [
   {v:'short', t:'易耗（几次就可能坏/过时）'}
 ];
 
-/* ============ 每日一沙 · 知识库（知识卡片非投资建议） ============ */
+/* —— 每日一沙知识库 —— */
 const KNOWLEDGE = [
   {tag:'黄金', q:'为什么黄金被称为避险资产？', a:'黄金没有信用对手方（不依赖任何机构兑付），供给刚性（每年新开采量仅占存量约 1.7%），在货币信用波动时往往被当作价值锚。', s:'世界黄金协会（WGC）常见论述'},
   {tag:'黄金', q:'金价和实际利率是什么关系？', a:'通常反向：实际利率（名义利率−通胀）越高，持有无息的黄金机会成本越大，金价承压；实际利率走低甚至为负时黄金更受青睐。', s:'市场长期经验规律'},
@@ -163,38 +174,34 @@ const KNOWLEDGE = [
   {tag:'攒金', q:'「奶茶换算克金」的魔力？', a:'把 15 元奶茶记成 0.02 克金，消费决策的参照系从「小钱」变成「我的塔」——心理账户被悄悄改写，冲动消费自然收敛。', s:'行为设计实践'}
 ];
 
-/* ============ STORE：全局状态 ============ */
+/* ============ STORE ============ */
 const STORE = {
   meta: {version: DUNE_VERSION, createdAt: null},
   settings: {
     theme: 'starry',
     lowMotion: false,
     sound: true,
+    bgm: false,           // 背景音乐开关
+    bgmVol: 0.35,
     autoLockMin: 10,
     quickCats: QUICK_DEFAULT.slice(),
-    goldSource: {
-      auto: true,
-      manualGramCny: 825.0,
-      usdtCny: 7.25
-    },
-    llm: {enabled:false, baseUrl:'', apiKey:'', model:'', vision:false},
+    goldSource: { auto: true, manualGramCny: 825.0, usdtCny: 7.25 },
+    llm: {enabled:false, baseUrl:'', apiKey:'', model:''},
     knowSeen: {}
   },
   ledger: [],
   wages: [],
-  assets: {
-    accounts: [],
-    gold: [],
-    stablecoin: []
-  },
+  assets: { accounts: [], gold: [], stablecoin: [] },
   budgets: {},
   envelopes: {},
   judgments: [],
   snapshots: [],
-  priceCache: {goldGramCny:null, fxUsdCny:null, spotUsdOz:null, ts:0, src:'manual'}
+  priceCache: {goldGramCny:null, fxUsdCny:null, spotUsdOz:null, usdtCny:null, usdtSrc:'manual', ts:0, src:'manual'},
+  priceHistory: [],   // 每日快照 {date, goldGram, usdt}（本地累积，逐步成线）
+  chartCache: {goldK:null, usdtLine:null, ts:0}
 };
 
-// —— 金额格式化 ——
+/* —— 格式化 —— */
 function fmt(n, sign){
   if (n === null || n === undefined || isNaN(n)) return '--';
   const abs = Math.abs(Number(n)).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -221,9 +228,11 @@ function monthKeyOffset(m, k){
 function monthLabel(m){ const [y, mm] = m.split('-'); return y + ' 年 ' + Number(mm) + ' 月'; }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-function daysBetween(a, b){ return Math.round((new Date(b) - new Date(a)) / 86400000); }
-// 日期种子（每日一沙用，当天内稳定）
 function dateSeed(){ const d = new Date(); return d.getFullYear()*372 + d.getMonth()*31 + d.getDate(); }
 
 function gramPrice(){ return (STORE.priceCache && STORE.priceCache.goldGramCny) || STORE.settings.goldSource.manualGramCny; }
-function usdtPrice(){ return STORE.settings.goldSource.usdtCny || 7.25; }
+function usdtPrice(){
+  const u = STORE.priceCache && STORE.priceCache.usdtCny;
+  return u || STORE.settings.goldSource.usdtCny || 7.25;
+}
+function themeConf(){ return THEMES.find(t => t.id === STORE.settings.theme) || THEMES[0]; }

@@ -111,12 +111,21 @@ function renderSettings(host){
   host.innerHTML = `
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card">
-      <div class="vh"><h3>主题</h3><span class="tag-soft">一键切换</span></div>
+      <div class="vh"><h3>主题</h3><span class="tag-soft">8 套 · 各配专属背景乐</span></div>
       <div class="theme-grid">
         ${THEMES.map(t => `<div class="theme-card ${s.theme===t.id?'on':''}" data-theme="${t.id}">
-          <div class="theme-swatch" style="background:${t.sw}"></div><b>${t.name}</b><small>${t.desc}</small></div>`).join('')}
+          <div class="theme-swatch" style="background:${t.sw}"></div><b>${t.name}</b><span class="theme-arch">${t.arch}</span><small>${t.desc}</small></div>`).join('')}
       </div>
-      <div class="field" style="margin-top:16px"><label>动效</label>
+      <div class="field" style="margin-top:16px"><label>背景音乐（沙之乐 · 每主题专属曲目，Web Audio 作曲）</label>
+        <div class="seg"><button data-bgm="1" class="${s.bgm?'on':''}">播放</button><button data-bgm="0" class="${!s.bgm?'on':''}">关闭</button></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+          <span style="font-size:12px;color:var(--ink3)">音量</span>
+          <input type="range" id="sBgmVol" min="5" max="100" value="${Math.round((s.bgmVol||.35)*100)}" style="flex:1;accent-color:var(--accent)">
+          <span id="sBgmVolV" style="font-size:12px;color:var(--ink2);min-width:34px">${Math.round((s.bgmVol||.35)*100)}%</span>
+        </div>
+        <div class="pwd-meta">当前曲目：${themeConf().name} · ${themeConf().arch}风（${({guzheng:'五声拨弦+萧',harpsichord:'大键琴分解和弦',drone:'异域 drone+钟',pad:'弦乐 pad+磬',folk:'民谣拨弦'})[themeConf().bgm.drive] || '程序作曲'}）· 切主题自动换乐</div>
+      </div>
+      <div class="field"><label>动效</label>
         <div class="seg"><button data-lm="0" class="${!s.lowMotion?'on':''}">流畅（全动效）</button><button data-lm="1" class="${s.lowMotion?'on':''}">节能（低动效）</button></div>
       </div>
       <div class="field"><label>沙之声（合成音效：沙落/金币/落锤）</label>
@@ -133,7 +142,9 @@ function renderSettings(host){
         <div class="seg"><button data-auto="1" class="${gs.auto?'on':''}">自动</button><button data-auto="0" class="${!gs.auto?'on':''}">手动基准</button></div>
       </div>
       <div class="field"><label>手动基准克价（元/克，兜底与离线用）</label><input class="inp money" id="sGold" type="number" step="0.01" value="${gs.manualGramCny}"></div>
-      <div class="field"><label>USDT 估值汇率（元/枚）</label><input class="inp money" id="sUsdt" type="number" step="0.01" value="${gs.usdtCny}"></div>
+      <div class="field"><label>USDT 估值（实时汇率优先，此为兑底值）</label><input class="inp money" id="sUsdt" type="number" step="0.01" value="${gs.usdtCny}">
+        <div class="pwd-meta">USDT 锚定美元，自动取 frankfurter 实时汇率（网络不可达时用此值）</div>
+      </div>
       <button class="btn block" id="sRefresh">立即刷新金价</button>
       <div class="pwd-meta" style="margin-top:8px">当前：${STORE.priceCache.goldGramCny?fmt(STORE.priceCache.goldGramCny)+' 元/克（'+esc(STORE.priceCache.src)+'）':'未获取'}${STORE.priceCache.ts?' · '+new Date(STORE.priceCache.ts).toLocaleString('zh-CN'):''}</div>
     </div>
@@ -188,8 +199,22 @@ function bindSettings(host){
   host.querySelectorAll('.theme-card').forEach(c => c.addEventListener('click', () => {
     s.theme = c.dataset.theme; flushSave();
     document.documentElement.dataset.theme = s.theme;
-    renderSettings(host); toast('已换上新主题', 'ok');
+    if (s.bgm){ DuneSFX.wake(); DuneBGM.setTheme(s.theme); }
+    renderSettings(host); toast('已换上「' + themeConf().name + '」' + (s.bgm ? ' · 乐已换' : ''), 'ok');
   }));
+  host.querySelectorAll('[data-bgm]').forEach(b => b.addEventListener('click', () => {
+    s.bgm = b.dataset.bgm === '1'; flushSave();
+    refreshBgmBtn();
+    host.querySelectorAll('[data-bgm]').forEach(x => x.classList.toggle('on', x === b));
+    if (s.bgm){ DuneSFX.wake(); DuneBGM.start(s.theme); toast('♪ ' + themeConf().arch + ' · ' + themeConf().name, 'ok'); }
+    else DuneBGM.stop();
+  }));
+  const vol = host.querySelector('#sBgmVol');
+  if (vol) vol.addEventListener('input', e => {
+    s.bgmVol = parseInt(e.target.value)/100; flushSave();
+    const vv = host.querySelector('#sBgmVolV'); if (vv) vv.textContent = e.target.value + '%';
+    DuneBGM.setVol();
+  });
   host.querySelectorAll('[data-lm]').forEach(b => b.addEventListener('click', () => {
     s.lowMotion = b.dataset.lm === '1'; flushSave();
     document.body.classList.toggle('dune-low-motion', s.lowMotion);

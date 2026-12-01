@@ -52,6 +52,67 @@ html[data-theme="ember"]{
   --sand:#e8a54b;
 }
 
+/* ============ 世界建筑主题（v3.0） ============ */
+/* 砖块变量：--brick-face 砖面渐变 / --brick-side 砖侧 / --brick-mortar 砖缝 / --brick-hl 砖顶高光 */
+html[data-theme="greatwall"]{
+  --bg0:#22262d; --bg1:#3a4048; --panel:rgba(235,238,242,.05); --panel2:rgba(235,238,242,.10);
+  --panel-bd:rgba(160,175,190,.16); --glass:rgba(28,32,38,.72);
+  --ink:#f0ead8; --ink2:#b5b0a0; --ink3:#837f72;
+  --accent:#c8462d; --accent2:#d4a253; --neon:#7fa8c9;
+  --ok:#5ad88b; --bad:#e8564a; --warn:#e8b04b;
+  --shadow:0 10px 34px rgba(0,0,0,.5);
+  --grad:linear-gradient(135deg,#c8462d,#e8b04b 55%,#d4a253);
+  --grad2:linear-gradient(135deg,#7fa8c9,#4a5a6a);
+  --sand:#9aa4ae;
+  --brick-face:linear-gradient(180deg,#6a7480 0%,#59626d 48%,#4a525c 100%);
+  --brick-side:#343b43; --brick-mortar:#272c33; --brick-hl:rgba(190,205,220,.28);
+}
+html[data-theme="pyramid"]{
+  --bg0:#1c1408; --bg1:#453214; --panel:rgba(255,220,150,.05); --panel2:rgba(255,220,150,.10);
+  --panel-bd:rgba(240,190,90,.18); --glass:rgba(30,20,6,.72);
+  --ink:#f6e8c8; --ink2:#c9b184; --ink3:#8f7c58;
+  --accent:#e8b04b; --accent2:#3d7bd6; --neon:#ffd97a;
+  --ok:#5ad88b; --bad:#e8564a; --warn:#ffd166;
+  --shadow:0 10px 34px rgba(0,0,0,.55);
+  --grad:linear-gradient(135deg,#e8b04b,#ffd97a 52%,#c98a2a);
+  --grad2:linear-gradient(135deg,#3d7bd6,#c98a2a);
+  --sand:#d9b25e;
+  --brick-face:linear-gradient(180deg,#d9b25e 0%,#c9a04a 48%,#b08a38 100%);
+  --brick-side:#8a6a26; --brick-mortar:#5c451a; --brick-hl:rgba(255,235,180,.35);
+}
+html[data-theme="louvre"]{
+  --bg0:#efe9dc; --bg1:#e2d6c2; --panel:rgba(255,255,255,.62); --panel2:rgba(255,255,255,.88);
+  --panel-bd:rgba(150,120,70,.22); --glass:rgba(250,246,238,.86);
+  --ink:#3d3222; --ink2:#6d5c40; --ink3:#a09070;
+  --accent:#a67c2e; --accent2:#8a6a9e; --neon:#3f7fae;
+  --ok:#2e9e63; --bad:#c25048; --warn:#b98a24;
+  --shadow:0 8px 26px rgba(140,110,60,.22);
+  --grad:linear-gradient(135deg,#a67c2e,#e5c789 50%,#8a6a30);
+  --grad2:linear-gradient(135deg,#8a6a9e,#5d6a9e);
+  --sand:#b99a5e;
+  --brick-face:linear-gradient(180deg,#faf6ec 0%,#ece4d2 48%,#d8cbb0 100%);
+  --brick-side:#b9a578; --brick-mortar:#a4926a; --brick-hl:rgba(255,255,255,.75);
+}
+html[data-theme="petersburg"]{
+  --bg0:#0a1526; --bg1:#123252; --panel:rgba(210,235,255,.05); --panel2:rgba(210,235,255,.10);
+  --panel-bd:rgba(140,200,240,.15); --glass:rgba(10,24,44,.74);
+  --ink:#eaf3ff; --ink2:#a8c4dd; --ink3:#6d8ba6;
+  --accent:#e5c05a; --accent2:#4fd0d8; --neon:#7fe0e8;
+  --ok:#5ad88b; --bad:#ff7b6b; --warn:#ffd166;
+  --shadow:0 10px 34px rgba(0,0,0,.5);
+  --grad:linear-gradient(135deg,#4fd0d8,#7fe0e8 45%,#e5c05a);
+  --grad2:linear-gradient(135deg,#e5c05a,#4fd0d8);
+  --sand:#8fd8c8;
+  --brick-face:linear-gradient(180deg,#2d5f74 0%,#245060 48%,#1c4250 100%);
+  --brick-side:#12303c; --brick-mortar:#0d242e; --brick-hl:rgba(140,225,240,.3);
+}
+/* 沙丘4主题的沙岩砖 */
+html[data-theme="starry"],html[data-theme="dawn"],html[data-theme="oasis"],html[data-theme="ember"]{
+  --brick-face:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.07) 48%,rgba(0,0,0,.10));
+  --brick-side:rgba(0,0,0,.34); --brick-mortar:rgba(255,255,255,.09); --brick-hl:rgba(255,255,255,.22);
+}
+html[data-theme="dawn"]{ --brick-face:linear-gradient(180deg,#fffdf8,#f3ead8 48%,#e0d2b8); --brick-side:#c7b594; --brick-mortar:#b8a578; --brick-hl:rgba(255,255,255,.8); }
+
 /* ============ 基础 ============ */
 *{margin:0;padding:0;box-sizing:border-box}
 [hidden]{display:none!important}
@@ -59,8 +120,8 @@ html,body{height:100%}
 body{
   font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   color:var(--ink);
-  background:radial-gradient(1200px 700px at 80% -10%,rgba(143,124,240,.10),transparent 60%),
-             radial-gradient(900px 600px at -10% 110%,rgba(76,201,240,.08),transparent 55%),
+  background:radial-gradient(1200px 700px at 80% -10%,var(--bg-glow1),transparent 60%),
+             radial-gradient(900px 600px at -10% 110%,var(--bg-glow2),transparent 55%),
              linear-gradient(160deg,var(--bg0) 0%,var(--bg1) 100%);
   background-attachment:fixed;
   min-height:100vh; overflow-x:hidden;
@@ -83,12 +144,13 @@ input,select,textarea{font-family:inherit;color:var(--ink)}
 .card.hover:hover{transform:translateY(-3px);border-color:var(--accent)}
 .btn{
   border-radius:14px;padding:10px 18px;font-size:14.5px;font-weight:600;
-  background:var(--panel2);border:1px solid var(--panel-bd);color:var(--ink);
+  background:var(--brick-face);border:1px solid var(--brick-mortar);color:var(--ink);
+  box-shadow:inset 0 1.5px 0 var(--brick-hl), inset 0 -3.5px 0 var(--brick-side), 0 3px 9px rgba(0,0,0,.28);
   transition:transform .16s cubic-bezier(.34,1.56,.64,1), box-shadow .2s, filter .2s;
 }
-.btn:hover{filter:brightness(1.14)}
-.btn:active{transform:scale(.955)}
-.btn.primary{background:var(--grad);color:#17110a;border:none;box-shadow:0 6px 22px rgba(232,176,75,.28)}
+.btn:hover{filter:brightness(1.14);box-shadow:inset 0 1.5px 0 var(--brick-hl), inset 0 -3.5px 0 var(--brick-side), 0 6px 16px rgba(0,0,0,.35)}
+.btn:active{transform:translateY(2px) scale(.97);box-shadow:inset 0 1px 0 var(--brick-hl), inset 0 -1px 0 var(--brick-side), 0 1px 3px rgba(0,0,0,.4)}
+.btn.primary{background:var(--grad);color:#17110a;box-shadow:inset 0 2px 0 var(--brick-hl), inset 0 -4px 0 var(--brick-side), 0 6px 22px rgba(232,176,75,.35)}
 html[data-theme="dawn"] .btn.primary{color:#fff}
 .btn.ghost{background:transparent}
 .btn.danger{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.4);color:var(--bad)}
@@ -181,6 +243,7 @@ table.tb tbody tr:hover{background:var(--panel2)}
 #goldBadge .gb-coin{width:15px;height:15px;border-radius:50%;background:var(--grad);box-shadow:0 0 10px rgba(232,176,75,.5);flex:none}
 #goldBadge b{font-size:14.5px}
 #goldBadge small{display:block;font-size:10.5px;color:var(--ink3)}
+#goldBadge .gb-sep{width:1px;height:26px;background:var(--panel-bd);margin:0 2px}
 #viewRoot>article{animation:viewIn .38s cubic-bezier(.22,1,.36,1)}
 @keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 
@@ -197,10 +260,10 @@ table.tb tbody tr:hover{background:var(--panel2)}
 .dash-tower canvas{position:absolute;inset:0;width:100%;height:100%}
 .dash-tower .tw-label{position:absolute;left:14px;bottom:11px;font-size:11.5px;color:var(--ink2);z-index:2;letter-spacing:.5px}
 .quick-row{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
-.quick-row .qbtn{flex:1;min-width:130px;padding:13px;border-radius:15px;font-size:14px;font-weight:700;color:#17110a;background:var(--grad);box-shadow:0 6px 22px rgba(232,176,75,.25);transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
+.quick-row .qbtn{flex:1;min-width:130px;padding:13px;border-radius:15px;font-size:14px;font-weight:700;color:#17110a;background:var(--grad);box-shadow:inset 0 2px 0 var(--brick-hl), inset 0 -4px 0 var(--brick-side), 0 6px 22px rgba(232,176,75,.25);transition:transform .16s cubic-bezier(.34,1.56,.64,1), box-shadow .2s}
 html[data-theme="dawn"] .quick-row .qbtn{color:#fff}
-.quick-row .qbtn.alt{background:var(--grad2);color:#fff;box-shadow:0 6px 22px rgba(143,124,240,.25)}
-.quick-row .qbtn:active{transform:scale(.96)}
+.quick-row .qbtn.alt{background:var(--grad2);color:#fff;box-shadow:inset 0 2px 0 var(--brick-hl), inset 0 -4px 0 var(--brick-side), 0 6px 22px rgba(143,124,240,.25)}
+.quick-row .qbtn:active{transform:translateY(2px) scale(.96);box-shadow:inset 0 1px 0 var(--brick-hl), inset 0 -1.5px 0 var(--brick-side), 0 2px 8px rgba(0,0,0,.35)}
 
 /* ============ 计算器 ============ */
 .calc-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
@@ -222,11 +285,12 @@ html[data-theme="dawn"] .quick-row .qbtn{color:#fff}
 .calc-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 .ckey{
   border-radius:15px;padding:0;height:58px;font-size:21px;font-weight:700;
-  background:var(--panel2);border:1px solid var(--panel-bd);color:var(--ink);
-  transition:transform .13s cubic-bezier(.34,1.56,.64,1), filter .15s;box-shadow:0 3px 10px rgba(0,0,0,.16);
+  background:var(--brick-face);border:1px solid var(--brick-mortar);color:var(--ink);
+  transition:transform .13s cubic-bezier(.34,1.56,.64,1), filter .15s, box-shadow .15s;
+  box-shadow:inset 0 1.5px 0 var(--brick-hl), inset 0 -3.5px 0 var(--brick-side), 0 3px 9px rgba(0,0,0,.24);
 }
 .ckey:hover{filter:brightness(1.18)}
-.ckey:active{transform:scale(.93) translateY(1px)}
+.ckey:active{transform:translateY(3px) scale(.94);box-shadow:inset 0 1px 0 var(--brick-hl), inset 0 -1px 0 var(--brick-side), 0 1px 4px rgba(0,0,0,.35)}
 .ckey.op{color:var(--accent2);font-size:17px}
 .ckey.eq{background:var(--grad);color:#17110a;border:none}
 html[data-theme="dawn"] .ckey.eq{color:#fff}
@@ -329,6 +393,7 @@ html[data-theme="dawn"] .jv-buy .jv-stamp{color:#fff}
 /* ============ 天平舞台 · 阿努比斯（审判2.0） ============ */
 .balance-stage{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:14px 0 4px;position:relative}
 .anubis-svg{width:112px;height:140px;flex:none;opacity:.94;filter:drop-shadow(0 6px 18px rgba(232,176,75,.28));animation:fadeUp .6s}
+.anubis-img{width:118px;height:157px;flex:none;object-fit:cover;border-radius:14px;border:1px solid var(--panel-bd);box-shadow:0 10px 30px rgba(0,0,0,.55), 0 0 24px rgba(232,176,75,.18);animation:fadeUp .6s}
 .anubis-cap{position:absolute;left:-4px;bottom:-4px;writing-mode:vertical-rl;font-size:10.5px;color:var(--ink3);letter-spacing:3px;padding:8px 4px;border-radius:10px;background:var(--glass);border:1px solid var(--panel-bd)}
 .balance-body{position:relative;flex:1;max-width:420px}
 .balance-svg{width:100%;height:auto;display:block}
@@ -423,6 +488,48 @@ html[data-theme="dawn"] .jv-buy .jv-stamp{color:#fff}
 .theme-card small{display:block;color:var(--ink3);font-size:11px;margin-top:3px}
 .danger-zone{border:1.5px solid rgba(255,107,107,.35);border-radius:16px;padding:16px;background:rgba(255,107,107,.05)}
 
+/* ============ v3.0：氛围光晕 / BGM / K线 / 砖块音控 ============ */
+/* —— 主题氛围光晕 —— */
+html[data-theme="starry"]{--bg-glow1:rgba(143,124,240,.10);--bg-glow2:rgba(76,201,240,.08)}
+html[data-theme="dawn"]{--bg-glow1:rgba(232,157,63,.14);--bg-glow2:rgba(224,122,76,.09)}
+html[data-theme="oasis"]{--bg-glow1:rgba(79,214,165,.10);--bg-glow2:rgba(55,198,216,.08)}
+html[data-theme="ember"]{--bg-glow1:rgba(255,158,61,.11);--bg-glow2:rgba(255,95,69,.08)}
+html[data-theme="greatwall"]{--bg-glow1:rgba(200,70,45,.16);--bg-glow2:rgba(127,168,201,.10)}
+html[data-theme="pyramid"]{--bg-glow1:rgba(232,176,75,.16);--bg-glow2:rgba(61,123,214,.09)}
+html[data-theme="louvre"]{--bg-glow1:rgba(166,124,46,.12);--bg-glow2:rgba(138,106,158,.08)}
+html[data-theme="petersburg"]{--bg-glow1:rgba(79,208,216,.13);--bg-glow2:rgba(229,192,90,.09)}
+:root{--bg-glow1:rgba(143,124,240,.10);--bg-glow2:rgba(76,201,240,.08)}
+
+/* —— BGM 音乐按钮（顶栏）—— */
+#bgmBtn{
+  display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:14px;
+  background:var(--panel);border:1px solid var(--panel-bd);color:var(--ink2);transition:all .25s;position:relative;
+}
+#bgmBtn:hover{transform:translateY(-2px);border-color:var(--accent);color:var(--ink)}
+#bgmBtn svg{width:17px;height:17px;flex:none}
+#bgmBtn.on{color:var(--accent);border-color:var(--accent);box-shadow:0 0 16px rgba(232,176,75,.25)}
+#bgmBtn .note-fx{position:absolute;pointer-events:none;font-size:13px;color:var(--accent);opacity:0}
+#bgmBtn.on .note-fx{animation:notefly 3.2s linear infinite}
+#bgmBtn.on .note-fx:nth-child(2){animation-delay:1.1s;left:6px}
+#bgmBtn.on .note-fx:nth-child(3){animation-delay:2.2s;left:2px}
+@keyframes notefly{0%{opacity:0;transform:translateY(0) rotate(0)}12%{opacity:.95}80%{opacity:.5}100%{opacity:0;transform:translateY(-26px) translateX(4px) rotate(18deg)}}
+
+/* —— K 线 / 折线图 —— */
+:root{--rise:#e05a4e;--fall:#2e9e63}
+html[data-theme="louvre"],html[data-theme="dawn"]{--rise:#c0463c;--fall:#2e8e63}
+.kchart-wrap{position:relative}
+.kchart-svg{width:100%;height:auto;display:block}
+.kchart-tip{position:absolute;top:6px;right:8px;font-size:11px;color:var(--ink3);text-align:right;line-height:1.7}
+.legend .l-rise{color:var(--rise)}.legend .l-fall{color:var(--fall)}
+.kcell-date{font-size:9.5px;fill:var(--ink3)}
+.klegend-row{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 2px;border-bottom:1px dashed var(--panel-bd)}
+
+/* —— 砖块粒子（按下砌入时）—— */
+.brick-dust{position:fixed;z-index:97;pointer-events:none;width:6px;height:6px;border-radius:1.5px;background:var(--sand);opacity:.85;box-shadow:0 0 5px rgba(0,0,0,.4)}
+
+/* —— BGM 主题名徽章（设置页主题卡）—— */
+.theme-arch{display:inline-block;margin-left:6px;font-size:10px;color:var(--ink3);border:1px solid var(--panel-bd);border-radius:6px;padding:1px 6px}
+
 /* ============ 响应式 & 降级 ============ */
 @media (max-width:980px){
   .g3,.g23{grid-template-columns:1fr 1fr}
@@ -489,9 +596,17 @@ body.dune-low-motion *,body.dune-low-motion *::before,body.dune-low-motion *::af
   <main id="main">
     <header class="topbar">
       <div id="viewTitle">仪表盘</div>
-      <div id="goldBadge" title="点击立即刷新金价">
-        <div class="gb-coin"></div>
-        <div><b id="goldPriceText" class="money">--</b><small id="goldPriceSrc">金价</small></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button id="bgmBtn" title="背景音乐开关（当前主题专属曲目）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+          <span class="note-fx">♪</span><span class="note-fx">♫</span><span class="note-fx">♩</span>
+        </button>
+        <div id="goldBadge" title="点击立即刷新金价与汇率">
+          <div class="gb-coin"></div>
+          <div><b id="goldPriceText" class="money">--</b><small id="goldPriceSrc">金价 · 点击刷新</small></div>
+          <div class="gb-sep"></div>
+          <div><b id="usdtPriceText" class="money">--</b><small id="usdtPriceSrc">USDT</small></div>
+        </div>
       </div>
     </header>
     <div id="viewRoot"></div>

@@ -38,7 +38,7 @@ function normalizeStore(){
   s.budgets = s.budgets || {}; s.envelopes = s.envelopes || {};
   s.judgments = Array.isArray(s.judgments) ? s.judgments : [];
   s.snapshots = Array.isArray(s.snapshots) ? s.snapshots : [];
-  s.priceCache = Object.assign({goldGramCny:null, fxUsdCny:null, spotUsdOz:null, ts:0, src:'manual'}, s.priceCache||{});
+  s.priceCache = Object.assign({goldGramCny:null, fxUsdCny:null, spotUsdOz:null, usdtCny:null, usdtSrc:'manual', ts:0, src:'manual'}, s.priceCache||{});
   if (!s.meta.createdAt) s.meta.createdAt = new Date().toISOString();
 }
 
@@ -199,6 +199,9 @@ async function refreshGold(verbose){
     if (!p) return;
     p.textContent = fmt(gramPrice()) + ' 元/克';
     s.textContent = srcTxt;
+    const up = document.getElementById('usdtPriceText'), us = document.getElementById('usdtPriceSrc');
+    if (up) up.textContent = fmt(usdtPrice());
+    if (us) us.textContent = 'USDT' + (STORE.priceCache.usdtSrc === 'fx' ? ' · 实时汇率' : '');
   };
   if (!gs.auto){
     STORE.priceCache.goldGramCny = gs.manualGramCny; STORE.priceCache.src = '手动';
@@ -209,19 +212,21 @@ async function refreshGold(verbose){
     const j = await fetchTimeout(GOLD_APIS.spot, 6000);
     if (j && j.price){ spotUsdOz = j.price; src = '上游现货'; }
   } catch(e){}
-  if (spotUsdOz === null){ try {  // ② 小金猪服务器（无 CORS 头，浏览器直连通常被拦，仅作兜底）
+  if (spotUsdOz === null){ try {  // ② 小金猪服务器（无 CORS 头，浏览器直连通常被拦，仅作兑底）
     const j = await fetchTimeout(GOLD_APIS.piggy, 5000);
     if (j && j.spot){ spotUsdOz = j.spot; src = '小金猪服务器'; }
   } catch(e){} }
   let fx = null;
-  if (spotUsdOz !== null){ try {  // ③ 汇率
+  try {  // ③ 汇率（同时作为 USDT 实时估值：USDT 锚定美元）
     const j = await fetchTimeout(GOLD_APIS.fx, 6000);
-    if (j && j.rates && j.rates.CNY) fx = j.rates.CNY;
-  } catch(e){} }
-  if (fx === null) fx = STORE.priceCache.fxUsdCny || 7.24;   // 汇率兜底：缓存或默认
+    if (j && j.rates && j.rates.CNY){ fx = j.rates.CNY; STORE.priceCache.usdtCny = Math.round(fx*10000)/10000; STORE.priceCache.usdtSrc = 'fx'; }
+  } catch(e){}
+  if (fx === null) fx = STORE.priceCache.fxUsdCny || 7.24;
   if (spotUsdOz !== null){
-    STORE.priceCache = {spotUsdOz: spotUsdOz, fxUsdCny: fx, goldGramCny: Math.round(spotUsdOz*fx/GRAM_PER_OZ*100)/100, ts: Date.now(), src};
+    STORE.priceCache.spotUsdOz = spotUsdOz; STORE.priceCache.fxUsdCny = fx; STORE.priceCache.ts = Date.now();
+    STORE.priceCache.goldGramCny = Math.round(spotUsdOz*fx/GRAM_PER_OZ*100)/100; STORE.priceCache.src = src;
     save();
+    snapshotPrice();
     updBadge(src + ' · ' + new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}), 'auto');
     if (verbose) toast('金价已更新：' + fmt(STORE.priceCache.goldGramCny) + ' 元/克（' + src + '）', 'ok');
     return {ok:true, src};
@@ -300,10 +305,19 @@ function bindGlobal(){
   document.getElementById('lockBtn').addEventListener('click', () => { save(); setTimeout(lock, 60); });
   document.getElementById('exitBtn').addEventListener('click', () => confirmModal('退出沙丘', '退出后需要重新输入密码解锁。<br>数据已加密保存，不会丢失。', () => lock(), '退出'));
   document.getElementById('goldBadge').addEventListener('click', async () => {
-    toast('正在取金价…');
+    toast('正在取金价与汇率…');
     await refreshGold(true);
     if (_curView === 'dash') go('dash');
     if (_curView === 'judge') go('judge');
+    if (_curView === 'assets') go('assets');
+  });
+  const bgmBtn = document.getElementById('bgmBtn');
+  if (bgmBtn) bgmBtn.addEventListener('click', () => {
+    STORE.settings.bgm = !STORE.settings.bgm;
+    flushSave();
+    refreshBgmBtn();
+    if (STORE.settings.bgm){ DuneSFX.wake(); DuneBGM.start(STORE.settings.theme); toast('♪ ' + themeConf().arch + ' · ' + themeConf().name, 'ok'); }
+    else DuneBGM.stop();
   });
   window.addEventListener('beforeunload', () => { if (KEY){ /* 落盘交给防抖；此处同步强刷一次 */ try{ save(); }catch(e){} } });
 }
@@ -362,4 +376,58 @@ function totalAssetsNow(){
   const cash = STORE.assets.accounts.reduce((s,a) => s + Number(a.balance||0), 0);
   const goldVal = g * gramPrice(), uVal = u * usdtPrice();
   return {cash, goldGrams:g, goldVal, stableQty:u, stableVal:uVal, total: cash + goldVal + uVal};
+}
+
+/* ---------- 11. BGM 按钮状态刷新 ---------- */
+function refreshBgmBtn(){
+  const b = document.getElementById('bgmBtn');
+  if (!b) return;
+  b.classList.toggle('on', !!STORE.settings.bgm);
+}
+
+/* ---------- 12. 走势数据：代理 / 壳桥 / 本地累积 ---------- */
+/* 黄金日 K（元/克）：优先本地代理（新浪转发），否则壳桥/本地快照 */
+async function fetchGoldKline(days){
+  days = days || 30;
+  const fx = STORE.priceCache.fxUsdCny || 7.24;
+  const toGram = r => ({date:r.date, o:r.o*fx/GRAM_PER_OZ, h:r.h*fx/GRAM_PER_OZ, l:r.l*fx/GRAM_PER_OZ, c:r.c*fx/GRAM_PER_OZ});
+  // ① 本地代理（联网服务.py）
+  try {
+    const j = await fetchTimeout(SINA_K + days, 6000);
+    if (j && j.k && j.k.length >= 2){
+      const rows = j.usd ? j.k.map(toGram) : j.k.map(r => ({date:r.date, o:+r.o, h:+r.h, l:+r.l, c:+r.c}));
+      return {rows, src: j.src || '新浪'};
+    }
+  } catch(e){}
+  // ② 安卓壳桥（DuneBridge：Java 端直拉新浪，无 CORS 限制）
+  try {
+    if (window.DuneBridge && typeof DuneBridge.fetchUrl === 'function'){
+      const raw = DuneBridge.fetchUrl('https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=XAU');
+      const m = String(raw).match(/\[[\s\S]*\]/);
+      const arr = JSON.parse(m[0]);
+      if (arr && arr.length){
+        const rows = arr.slice(-days).map(r => toGram({date:r.date, o:+r.open, h:+r.high, l:+r.low, c:+r.close}));
+        return {rows, src: '新浪·壳桥'};
+      }
+    }
+  } catch(e){}
+  // ③ 本地每日快照（自动累积，克价）
+  const ph = STORE.priceHistory.filter(p => p.goldGram);
+  if (ph.length >= 2) return {rows: ph.slice(-days).map(p => ({date:p.date, o:p.goldGram, h:p.goldGram, l:p.goldGram, c:p.goldGram})), src: '本地快照'};
+  return null;
+}
+/* USDT/CNY 日线：frankfurter 历史汇率（CORS 全开直连） */
+async function fetchUsdtLine(days){
+  days = days || 30;
+  const d0 = new Date(Date.now() - days*86400000).toISOString().slice(0,10);
+  const d1 = todayStr();
+  try {
+    const j = await fetchTimeout(GOLD_APIS.fxHist.replace('{d0}', d0).replace('{d1}', d1), 7000);
+    const rates = (j && j.rates) || {};
+    const rows = Object.keys(rates).sort().map(k => ({date:k, v:+(rates[k] && rates[k].CNY)})).filter(r => !isNaN(r.v) && r.v > 0);
+    if (rows.length >= 2) return {rows, src: 'frankfurter 实时汇率'};
+  } catch(e){}
+  const ph = STORE.priceHistory.filter(p => p.usdt);
+  if (ph.length >= 2) return {rows: ph.slice(-days).map(p => ({date:p.date, v:p.usdt})), src: '本地快照'};
+  return null;
 }

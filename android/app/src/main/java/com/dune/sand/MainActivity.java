@@ -8,11 +8,16 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
 import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /** 沙丘 · 积沙成塔资产管理 —— 离线 WebView 壳。
  *  网页内嵌 assets/dune.html，完全离线可用；数据存 WebView localStorage（本机私有目录）。
@@ -35,6 +40,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false); // 声效：首次点击即触发（手势要求由页面处理）
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        web.addJavascriptInterface(new DuneBridge(), "DuneBridge"); // 行情壳桥：K 线走势直拉新浪
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
@@ -98,5 +104,41 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (web != null) web.destroy();
         super.onDestroy();
+    }
+
+    /** JS 壳桥：网页同步拉取新浪行情文本（Java 端无 CORS 限制）。
+     *  仅放行行情域名白名单（与本地代理一致），避免被当作通用抓取代理。
+     *  JavascriptInterface 方法运行于 WebView 的 JavaBridge 线程，可同步联网。 */
+    private static class DuneBridge {
+        private static final String[] ALLOW_HOSTS = {"stock2.finance.sina.com.cn", "hq.sinajs.cn"};
+
+        @JavascriptInterface
+        public String fetchUrl(String url) {
+            if (url == null || url.isEmpty()) return "";
+            String host;
+            try { host = Uri.parse(url).getHost(); } catch (Exception e) { host = null; }
+            boolean ok = false;
+            if (host != null) for (String h : ALLOW_HOSTS) if (h.equals(host)) { ok = true; break; }
+            if (!ok) return "";
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(12000);
+                c.setReadTimeout(12000);
+                c.setRequestMethod("GET");
+                c.setRequestProperty("Referer", "https://finance.sina.com.cn");
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+                BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "utf-8"));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = r.readLine()) != null) sb.append(line).append('\n');
+                r.close();
+                return sb.toString();
+            } catch (Exception e) {
+                return "";
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }
     }
 }
