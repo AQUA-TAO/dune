@@ -1,0 +1,43 @@
+// 沙丘 · app 模块：WebView 壳，assets 内嵌离线 HTML
+def keystorePropsFile = rootProject.file('dune.keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) keystoreProps.load(new FileInputStream(keystorePropsFile))
+
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.dune.sand'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.dune.sand'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '2.0.0'
+    }
+    if (keystorePropsFile.exists()) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file('dune.keystore')
+                storePassword keystoreProps['store.password']
+                keyAlias 'dune'
+                keyPassword keystoreProps['store.password']
+            }
+        }
+        buildTypes { release { signingConfig signingConfigs.release } }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {}

@@ -1,0 +1,4 @@
+// 沙丘 · 根 build.gradle（模块配置见 app/build.gradle）
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}

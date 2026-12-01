@@ -1,0 +1,7 @@
+dist/
+android/app/build/
+android/.gradle/
+android/app/src/main/assets/dune.html
+*.apk
+.temp/
+__pycache__/
