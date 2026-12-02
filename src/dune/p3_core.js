@@ -73,6 +73,40 @@ function boot(){
   if (!vault){ renderSetup(); }
   else { renderUnlock(0); }
   bindGlobal();
+  checkForUpdate();
+}
+
+/* ============ v3.6 自动更新检查 ============ */
+function verGt(a, b){
+  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++){ if ((pa[i]||0) > (pb[i]||0)) return true; if ((pa[i]||0) < (pb[i]||0)) return false; }
+  return false;
+}
+async function checkForUpdate(){
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch('http://127.0.0.1:8730/version', { signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!j.version || !verGt(j.version, DUNE_VERSION)) return;
+    confirmModal('发现新版本',
+      `当前版本 v${DUNE_VERSION}，GitHub 最新 v${j.version}。<br>是否立即更新？更新后自动刷新页面。`,
+      doUpdate, '立即更新');
+  } catch(e){}
+}
+async function doUpdate(){
+  try {
+    toast('正在下载最新版本…', 'ok');
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 60000);
+    const r = await fetch('http://127.0.0.1:8730/update', { signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok){ toast('更新失败：服务返回错误', 'bad'); return; }
+    const html = await r.text();
+    document.open(); document.write(html); document.close();
+  } catch(e){ toast('更新失败：' + e.message, 'bad'); }
 }
 
 /* —— 首次设置主密码 —— */
