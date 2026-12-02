@@ -244,18 +244,18 @@ function scoreRingSvg(score){
     </svg><div class="jsr-num" style="color:${color}">${Math.round(score)}</div>`;
 }
 
-/* 阿努比斯 · 审判官（v3.1）：真实埃及墓室壁画（Pixabay 免版权），胡狼头神祇侧面立像，
-   取代 v3.0 程序化建模；火炬光影呼吸动效见 CSS .anubis-wall */
+/* 阿努比斯 · 审判官（v3.2）：埃及岩板画两帧（A 站立持杖 / B 高举挥杖），
+   点击开审先挥臂、天平再起摆（两阶段动画，复古两帧硬切换） */
 
 /* 天平舞台（物品端 vs 黄金端）：buy → 物品端（左）下沉 = 负角；swap → 黄金端（右）下沉 = 正角 */
 function balanceSvg(itemName, goldGram, verdict){
   const angle = verdict === 'buy' ? -9 : verdict === 'swap' ? 11 : 3;
   const goldLabel = fmtG(goldGram) + 'g';
-  const light = STORE.settings.theme === 'dawn' || STORE.settings.theme === 'louvre';
   return `
   <div class="balance-stage">
-    <div style="position:relative;flex:none">
-      <img src="${MEDIA_ANUBIS}" alt="审判官阿努比斯·墓室壁画" class="anubis-wall">
+    <div class="anu-frames" style="position:relative;flex:none">
+      <img src="${MEDIA_ANUBIS_A}" alt="审判官阿努比斯·岩板画" class="anubis-wall anu-a">
+      <img src="${MEDIA_ANUBIS_B}" alt="审判官阿努比斯·挥杖" class="anubis-wall anu-b">
       <div class="anubis-cap">阿努比斯 · 秤心者</div>
     </div>
     <div class="balance-body">
@@ -271,7 +271,7 @@ function balanceSvg(itemName, goldGram, verdict){
         <path d="M100 205 Q170 178 240 205 Z" fill="url(#goldG2)" opacity=".35"/>
         <rect x="164" y="52" width="12" height="130" rx="5" fill="url(#beamG)"/>
         <circle cx="170" cy="46" r="7" fill="#f3d38a"/>
-        <g id="beamGroup" class="beam-group" style="transform-origin:170px 46px;transform:rotate(${angle}deg);transition:transform 1.2s cubic-bezier(.22,1,.36,1);">
+        <g id="beamGroup" class="beam-group" style="transform-origin:170px 46px;transform:rotate(0deg);transition:transform 1.2s cubic-bezier(.22,1,.36,1);">
           <rect x="60" y="42" width="220" height="9" rx="4.5" fill="url(#beamG)"/>
           <line x1="86" y1="49" x2="86" y2="96" stroke="#b9b4c8" stroke-width="1.6"/>
           <line x1="60" y1="49" x2="86" y2="96" stroke="#b9b4c8" stroke-width="1.2" opacity=".5"/>
@@ -531,20 +531,31 @@ function runJudge(host){
   const beam = res.querySelector('#beamGroup');
   const finalAngle = r.verdict === 'buy' ? -9 : r.verdict === 'swap' ? 11 : 3;
   const low = document.body.classList.contains('dune-low-motion');
-  if (beam){
-    DuneSFX.creak();
-    if (low){ beam.style.transform = 'rotate(' + finalAngle + 'deg)'; DuneSFX.gavel(); }
-    else {
-      beam.animate([
-        {transform:'rotate(0deg)'},
-        {transform:'rotate(' + (finalAngle*.4) + 'deg)', offset:.32},
-        {transform:'rotate(' + (finalAngle*.08) + 'deg)', offset:.62},
-        {transform:'rotate(' + finalAngle + 'deg)'}
-      ], {duration:2600, easing:'cubic-bezier(.22,1,.36,1)', fill:'forwards'});
-      setTimeout(() => DuneSFX.gavel(), 2450);
-      setTimeout(() => DuneSFX.sand(10), 2650);
-    }
-  } else { DuneSFX.gavel(); }
+  /* v3.2 两阶段起手：阿努比斯先挥臂（两帧硬切 + 吱呀声），天平再起摆判定 */
+  const frames = res.querySelector('.anu-frames');
+  const playBeam = () => {
+    if (beam){
+      if (low){ beam.style.transform = 'rotate(' + finalAngle + 'deg)'; DuneSFX.gavel(); }
+      else {
+        beam.animate([
+          {transform:'rotate(0deg)'},
+          {transform:'rotate(' + (finalAngle*.4) + 'deg)', offset:.32},
+          {transform:'rotate(' + (finalAngle*.08) + 'deg)', offset:.62},
+          {transform:'rotate(' + finalAngle + 'deg)'}
+        ], {duration:2600, easing:'cubic-bezier(.22,1,.36,1)', fill:'forwards'});
+        setTimeout(() => DuneSFX.gavel(), 2450);
+        setTimeout(() => DuneSFX.sand(10), 2650);
+      }
+    } else { DuneSFX.gavel(); }
+  };
+  if (frames && !low){
+    let n = 0;
+    const seq = setInterval(() => {
+      frames.classList.toggle('striking');
+      DuneSFX.creak();
+      if (++n >= 4){ clearInterval(seq); frames.classList.remove('striking'); setTimeout(playBeam, 300); }
+    }, 210);
+  } else { playBeam(); }
   res.querySelector('#jClose').addEventListener('click', () => { res.innerHTML = ''; });
   const buyIt = res.querySelector('#jBuyIt');
   if (buyIt) buyIt.addEventListener('click', () => { CALC.buf=''; CALC.cat=catId; CALC.note=item; CALC.type='expense'; CALC.items=[]; go('calc'); });

@@ -9,53 +9,53 @@ const DuneFX = {
   _loop(){
     const cv = this._bg; if (!cv) return;
     const ctx = cv.getContext('2d');
-    /* v3.1 性能优化：dpr 上限 1.5（半透明沙粒免高清光栅）、30fps 节流、
-       沙丘曲线离屏缓存（每帧只 drawImage，不再重画贝塞尔）、页面隐藏自动暂停 */
+    /* v3.2 像素化：沙丘低清离屏+nearest 放大（阶梯色带）、沙粒改方块粒子；
+       v3.1 性能保留：30fps 节流 / 页面隐藏暂停 / 离屏缓存 */
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let W = 0, H = 0, parts = [], _dunes = null, _lastT = 0;
     const buildDunes = () => {
       const oc = document.createElement('canvas');
-      oc.width = Math.max(2, Math.round(W * dpr)); oc.height = Math.max(2, Math.round(H * dpr));
+      oc.width = Math.max(2, Math.round(W / 6)); oc.height = Math.max(2, Math.round(H / 6));
       const c2 = oc.getContext('2d');
-      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w2 = oc.width, h2 = oc.height;
       const gold = [232, 176, 75];
-      c2.beginPath(); c2.fillStyle = `rgba(${gold[0]},${gold[1]},${gold[2]},.045)`;
-      c2.moveTo(0, H); c2.bezierCurveTo(W*.22, H*.94, W*.4, H*.9, W*.62, H*.965); c2.bezierCurveTo(W*.8, H*.985, W*.9, H*.98, W, H); c2.closePath(); c2.fill();
-      c2.beginPath(); c2.fillStyle = `rgba(${gold[0]},${gold[1]},${gold[2]},.03)`;
-      c2.moveTo(0, H); c2.bezierCurveTo(W*.3, H*.96, W*.55, H*.92, W, H*.975); c2.lineTo(W, H); c2.closePath(); c2.fill();
+      c2.beginPath(); c2.fillStyle = `rgba(${gold[0]},${gold[1]},${gold[2]},.05)`;
+      c2.moveTo(0, h2); c2.bezierCurveTo(w2*.22, h2*.94, w2*.4, h2*.9, w2*.62, h2*.965); c2.bezierCurveTo(w2*.8, h2*.985, w2*.9, h2*.98, w2, h2); c2.closePath(); c2.fill();
+      c2.beginPath(); c2.fillStyle = `rgba(${gold[0]},${gold[1]},${gold[2]},.032)`;
+      c2.moveTo(0, h2); c2.bezierCurveTo(w2*.3, h2*.96, w2*.55, h2*.92, w2, h2*.975); c2.lineTo(w2, h2); c2.closePath(); c2.fill();
       return oc;
     };
     const resize = () => {
       W = window.innerWidth; H = window.innerHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
       _dunes = buildDunes();
     };
     resize(); window.addEventListener('resize', resize);
-    const N = () => this._mode === 'login' ? 48 : 18;
+    const N = () => this._mode === 'login' ? 42 : 16;
     const spawn = () => {
-      for (let i = parts.length; i < N(); i++) parts.push({x:Math.random()*W, y:Math.random()*H, r:.6+Math.random()*1.6, s:.12+Math.random()*.35, a:.14+Math.random()*.3, ph:Math.random()*6.28});
+      for (let i = parts.length; i < N(); i++) parts.push({x:Math.random()*W, y:Math.random()*H, r:2+((Math.random()*2)|0), s:.12+Math.random()*.35, a:.16+Math.random()*.32, ph:Math.random()*6.28});
       while (parts.length > N()) parts.pop();
     };
     spawn();
     const tick = (t) => {
       this._raf = requestAnimationFrame(tick);
       if (document.hidden){ _lastT = t; return; }              // 页面不可见：零开销
-      if (t - _lastT < 30){ return; }                          // ~30fps 节流（沙粒无需 60fps）
+      if (t - _lastT < 30){ return; }                          // ~30fps 节流
       const dt = Math.max(16, t - _lastT); _lastT = t;
       const col = [232, 176, 75];
       ctx.clearRect(0, 0, W, H);
-      if (_dunes) ctx.drawImage(_dunes, 0, 0, W, H);           // 离屏沙丘一次拷贝
+      if (_dunes) ctx.drawImage(_dunes, 0, 0, W, H);           // 低清沙丘 nearest 放大（像素阶梯）
       const low = document.body.classList.contains('dune-low-motion');
-      const mv = dt / 32;                                       // 帧率无关的位移补偿
+      const mv = dt / 32;
       for (const p of parts){
         if (!low){ p.x += p.s * mv; p.y += p.s * .42 * mv;
           if (p.x > W + 4){ p.x = -4; p.y = Math.random()*H; }
           if (p.y > H + 4){ p.y = -4; } }
         const tw = low ? 1 : .55 + .45 * Math.sin(t/900 + p.ph);
-        ctx.beginPath();
         ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(p.a*tw).toFixed(3)})`;
-        ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+        ctx.fillRect(p.x, p.y, p.r, p.r);                      // 像素方块沙粒
       }
     };
     this._raf = requestAnimationFrame(tick);
@@ -63,46 +63,43 @@ const DuneFX = {
 
   tower(cv, netWorth){
     if (!cv) return;
-    /* v3.1 性能优化：塔身底部静态层离屏缓存（仅在净值/尺寸变化时重画），
-       每帧只拷贝静态层 + 画顶灯呼吸与漂浮金粒；24fps 节流 */
+    /* v3.2 像素化：静态层 1/4 低清离屏 + nearest 放大（塔层/沙堆成像素色阶，无渐变）
+       v3.1 性能保留：离屏缓存 + 24fps 节流 + 页面隐藏暂停 */
     const ctx = cv.getContext('2d');
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let raf = null, _lastT = 0;
     let _static = null, _staticKey = '';
     const buildStatic = (W, H, cx, baseY, h, nw) => {
+      const PX = 6;                                            // 像素颗粒粒度（粗块设计感）
       const oc = document.createElement('canvas');
-      oc.width = Math.max(2, Math.round(W * dpr)); oc.height = Math.max(2, Math.round(H * dpr));
+      oc.width = Math.max(2, Math.round(W / PX)); oc.height = Math.max(2, Math.round(H / PX));
       const c2 = oc.getContext('2d');
-      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c2.beginPath();
-      const grd = c2.createLinearGradient(0, H*.55, 0, H);
-      grd.addColorStop(0, 'rgba(232,176,75,.05)');
-      grd.addColorStop(1, 'rgba(232,176,75,.26)');
-      c2.fillStyle = grd;
-      c2.moveTo(0, H); c2.quadraticCurveTo(cx, H*.44, W, H); c2.closePath(); c2.fill();
-      c2.beginPath(); c2.fillStyle = 'rgba(143,124,240,.10)';
-      c2.moveTo(0, H); c2.quadraticCurveTo(W*.72, H*.58, W, H); c2.closePath(); c2.fill();
+      const w2 = oc.width, h2 = oc.height, cx2 = w2 / 2, by2 = h2 * .93, hpx = h / PX;
+      /* 底部沙堆：三段阶梯色带（像素风分带，无渐变） */
+      const bands = [['rgba(232,176,75,.05)', .98], ['rgba(232,176,75,.12)', .995], ['rgba(232,176,75,.2)', 1]];
+      bands.forEach(([cl, yy], i) => {
+        c2.fillStyle = cl;
+        c2.fillRect(0, h2 * (yy - .06 + i * .012), w2, h2 * .07);
+      });
+      c2.fillStyle = 'rgba(143,124,240,.10)';
+      c2.fillRect(w2 * .5, h2 * .8, w2 * .5, h2 * .2);
+      /* 塔身：层块实色色阶（每层单色，顶层亮、底层暗）+ 硬边描线 */
       const layers = 9;
       for (let i = 0; i < layers; i++){
         const f = i / layers;
-        const y = baseY - h * f;
-        const wBase = Math.max(30, W * .16);
+        const y = by2 - hpx * f;
+        const wBase = Math.max(7, w2 * .16);
         const w = wBase * (1 - f * .82);
-        const hh = h / layers * 1.06;
-        const g = c2.createLinearGradient(cx - w, y, cx + w, y);
-        g.addColorStop(0, `rgba(232,176,75,${.30 + f*.5})`);
-        g.addColorStop(.5, `rgba(243,211,138,${.42 + f*.45})`);
-        g.addColorStop(1, `rgba(143,124,240,${.24 + f*.4})`);
-        c2.fillStyle = g;
-        c2.beginPath();
-        c2.moveTo(cx - w/2, y); c2.lineTo(cx + w/2, y);
-        c2.lineTo(cx + w/2 * .92, y - hh); c2.lineTo(cx - w/2 * .92, y - hh);
-        c2.closePath(); c2.fill();
+        const hh = Math.max(2, hpx / layers * 1.06);
+        c2.fillStyle = `rgba(${243 - f * 11 | 0},${211 - f * 35 | 0},${138 - f * 63 | 0},${(.5 + f * .45).toFixed(2)})`;
+        c2.fillRect(Math.round(cx2 - w / 2), Math.round(y - hh), Math.round(w), Math.round(hh));
+        c2.strokeStyle = 'rgba(11,14,23,.5)'; c2.lineWidth = 1;
+        c2.strokeRect(Math.round(cx2 - w / 2) + .5, Math.round(y - hh) + .5, Math.round(w) - 1, Math.round(hh) - 1);
       }
-      c2.font = '600 11px Segoe UI, Microsoft YaHei';
-      c2.fillStyle = 'rgba(185,180,200,.9)';
+      c2.font = 'bold 5px DunePix, monospace';
+      c2.fillStyle = 'rgba(185,180,200,.95)';
       c2.textAlign = 'center';
-      c2.fillText('塔高 ' + fmt(nw) + ' 元', cx, baseY - h - 22);
+      c2.fillText('塔高 ' + fmt(nw) + ' 元', cx2, Math.round(by2 - hpx - 6));
       return oc;
     };
     const draw = (t) => {
@@ -114,6 +111,7 @@ const DuneFX = {
       const W = cv.clientWidth, H = cv.clientHeight;
       if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
       const low = document.body.classList.contains('dune-low-motion');
       const cx = W/2, baseY = H * .93;
       const nw = Math.max(0, netWorth);

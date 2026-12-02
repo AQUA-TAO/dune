@@ -1,18 +1,12 @@
-沙丘 v3.1 内嵌素材许可清单（全部免费商用，无需署名）
+沙丘 v3.2 内嵌素材许可清单
 ================================================
-来源：Pixabay（https://pixabay.com）
-许可：Pixabay Content License — 可免费商用、可修改、无需署名
-获取方式：Playwright 真实浏览器访问 Pixabay 搜索页采集直链下载
-------------------------------------------------
-音频（60 秒循环段，56kbps mono MP3，ffmpeg 截取+淡入淡出）：
-- greatwall：Chinese Traditional（AtlasAudio）
-- pyramid：Arabic Desert Oud Journey（alex-morgan）
-- louvre：Aguado Alegreto harpsichord（Nesrality）
-- petersburg：Classical（Classical Strings）
-- starry：Cinematic Classical Vibes（cinematic strings）
-- dawn：Soft Piano（leberch）
-- oasis：Folk Acoustic（AtlasAudio）
-- ember：Arabic Oud
-图片（1280px JPEG，重压缩）：
-- 长城晨光、吉萨金字塔与狮身人面像、卢浮宫夜景、银河、冬宫广场、绿洲棕榈倒影
-- 阿努比斯壁画：埃及墓室彩绘（胡狼头神祇侧面立像）
+【音频】8-bit 化变奏曲（120 秒 A/B 循环，48kbps mono）
+- 源曲：Pixabay（Content License：免费商用、可修改、无需署名）
+- 处理：降采样/低通/响度均衡(loudnorm -17 LUFS)/变奏拼接，ffmpeg 本地处理
+【背景图】八比特像素重绘（16-24 色调色板量化 + 颗粒缩放）
+- 源照片：Pixabay（Content License：免费商用、可修改、无需署名）
+- 处理：ffmpeg palettegen/paletteuse 本地重绘（衍生作品）
+【阿努比斯岩板画两帧】AI 生成（ImageGen，无第三方版权）
+【像素字体】Fusion Pixel 10px proportional（SIL OFL 1.1 开源许可）
+- 来源：github.com/TakWolf/fusion-pixel-font（含 OFL.txt 与 LICENSES）
+- 使用范围：zh_hans + latin 两个 woff2 内嵌；保留版权与许可声明于本文件

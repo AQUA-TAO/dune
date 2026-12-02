@@ -1,7 +1,7 @@
-/* ============ 沙丘 · p2 数据与常量（v3.1 性能与真实媒体版） ============ */
+/* ============ 沙丘 · p2 数据与常量（v3.2 八比特岩板画版） ============ */
 'use strict';
 
-const DUNE_VERSION = '3.1.0';
+const DUNE_VERSION = '3.2.0';
 const DUNE_VAULT_KEY = 'dune_vault_v1';
 
 // —— 支出分类 ——
@@ -34,17 +34,17 @@ function catInfo(catId, income){
 /* ============ 主题（沙丘4 + 世界建筑4） ============
    photo：有内嵌背景图（MEDIA_BG，Pixabay Content License 免费商用）
    veil ：背景图上的主题色纱罩（上下浓中段透，保证文字可读）
-   每主题一首内嵌免版权 BGM（MEDIA_BGM，60 秒循环） */
+    每主题一首内嵌 BGM（MEDIA_BGM，8-bit 化 120 秒 A/B 变奏循环） */
 const THEMES = [
-  {id:'starry', name:'星夜沙丘', desc:'深空蓝紫 · 银河入梦', sw:'linear-gradient(160deg,#0b0e17,#3a2f6a)', photo:true, veil:'rgba(11,14,23,.78)', arch:'沙丘'},
+  {id:'starry', name:'星夜像素', desc:'八比特银河 · 深空蓝紫', sw:'linear-gradient(160deg,#0b0e17,#3a2f6a)', photo:true, veil:'rgba(11,14,23,.78)', arch:'沙丘'},
   {id:'dawn',   name:'荒漠黎明', desc:'暖米白 · 晨光橙金', sw:'linear-gradient(160deg,#f7efe2,#f4c98a)', photo:false, arch:'沙丘'},
-  {id:'oasis',  name:'绿洲月色', desc:'深青绿 · 棕橺倒影', sw:'linear-gradient(160deg,#07211f,#1a5c4f)', photo:true, veil:'rgba(7,33,31,.76)', arch:'沙丘'},
+  {id:'oasis',  name:'绿洲像素', desc:'八比特绿洲 · 棕榈倒影', sw:'linear-gradient(160deg,#07211f,#1a5c4f)', photo:true, veil:'rgba(7,33,31,.76)', arch:'沙丘'},
   {id:'ember',  name:'熔金余烬', desc:'炭黑棕 · 炽金橙红', sw:'linear-gradient(160deg,#150d0a,#5c2a10)', photo:false, arch:'沙丘'},
-  /* —— 世界建筑主题 —— */
-  {id:'greatwall', name:'长城烽火', desc:'晨光金山 · 砖云垛口 · 华韵古筝', sw:'linear-gradient(160deg,#2b3138,#8a2f26)', photo:true, veil:'rgba(26,30,36,.70)', arch:'长城'},
-  {id:'pyramid', name:'金字塔法老', desc:'吉萨烈日 · 狮身金面 · 沙海乌德', sw:'linear-gradient(160deg,#1f1608,#7a5a1c)', photo:true, veil:'rgba(20,14,6,.66)', arch:'金字塔'},
-  {id:'louvre', name:'卢浮宫鴝金', desc:'月夜鴝金 · 大理石白 · 宫廷键琴', sw:'linear-gradient(160deg,#f5f1e8,#c9a86a)', photo:true, veil:'rgba(243,238,228,.74)', arch:'卢浮宫'},
-  {id:'petersburg', name:'冬宫极光', desc:'叶宫广场 · 极光蓝金 · 宫廷弦音', sw:'linear-gradient(160deg,#0a1626,#1c5f6e)', photo:true, veil:'rgba(9,18,32,.70)', arch:'冬宫'}
+  /* —— 世界建筑主题（八比特重绘） —— */
+  {id:'greatwall', name:'长城像素', desc:'八比特长城 · 晨光砖垛', sw:'linear-gradient(160deg,#2b3138,#8a2f26)', photo:true, veil:'rgba(26,30,36,.70)', arch:'长城'},
+  {id:'pyramid', name:'金字塔像素', desc:'八比特吉萨 · 狮身金面', sw:'linear-gradient(160deg,#1f1608,#7a5a1c)', photo:true, veil:'rgba(20,14,6,.66)', arch:'金字塔'},
+  {id:'louvre', name:'卢浮宫像素', desc:'八比特鴝金 · 月夜宫窗', sw:'linear-gradient(160deg,#f5f1e8,#c9a86a)', photo:true, veil:'rgba(243,238,228,.74)', arch:'卢浮宫'},
+  {id:'petersburg', name:'冬宫像素', desc:'八比特冬宫 · 极光蓝金', sw:'linear-gradient(160deg,#0a1626,#1c5f6e)', photo:true, veil:'rgba(9,18,32,.70)', arch:'冬宫'}
 ];
 
 // —— 工资模板 / 信封 / 快捷 ——

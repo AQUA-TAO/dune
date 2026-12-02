@@ -111,19 +111,19 @@ function renderSettings(host){
   host.innerHTML = `
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card">
-      <div class="vh"><h3>主题</h3><span class="tag-soft">8 套 · 各配专属背景乐</span></div>
+      <div class="vh"><h3>主题</h3><span class="tag-soft">8 套 · 像素重绘 · 各配 8-bit 变奏曲</span></div>
       <div class="theme-grid">
         ${THEMES.map(t => `<div class="theme-card ${s.theme===t.id?'on':''}" data-theme="${t.id}">
           <div class="theme-swatch" style="background:${t.sw};${(t.photo && typeof MEDIA_SWATCH!=='undefined' && MEDIA_SWATCH[t.id]) ? 'background-image:url(' + MEDIA_SWATCH[t.id] + ');background-size:cover' : ''}"></div><b>${t.name}</b><span class="theme-arch">${t.arch}</span><small>${t.desc}</small></div>`).join('')}
       </div>
-      <div class="field" style="margin-top:16px"><label>背景音乐（每主题一首内嵌免版权曲 · 60 秒循环）</label>
+      <div class="field" style="margin-top:16px"><label>背景音乐（每主题一首 8-bit 变奏曲 · 120 秒 A/B 循环 · 响度已均衡）</label>
         <div class="seg"><button data-bgm="1" class="${s.bgm?'on':''}">播放</button><button data-bgm="0" class="${!s.bgm?'on':''}">关闭</button></div>
         <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
           <span style="font-size:12px;color:var(--ink3)">音量</span>
           <input type="range" id="sBgmVol" min="5" max="100" value="${Math.round((s.bgmVol||.35)*100)}" style="flex:1;accent-color:var(--accent)">
           <span id="sBgmVolV" style="font-size:12px;color:var(--ink2);min-width:34px">${Math.round((s.bgmVol||.35)*100)}%</span>
         </div>
-        <div class="pwd-meta">当前曲目：${DuneBGM.info() || (typeof MEDIA_BGM!=='undefined' && MEDIA_BGM[s.theme] ? MEDIA_BGM[s.theme].name : '—')} · 切主题自动换乐 · 内嵌 MP3 · Pixabay Content License（免费商用 · 无需署名）</div>
+        <div class="pwd-meta">当前曲目：${DuneBGM.info() || (typeof MEDIA_BGM!=='undefined' && MEDIA_BGM[s.theme] ? MEDIA_BGM[s.theme].name : '—')} · 切主题自动换乐 · 8-bit 化内嵌 MP3（Pixabay 源曲免费商用）· A/B 两段变奏自动轮换</div>
       </div>
       <div class="field"><label>动效</label>
         <div class="seg"><button data-lm="0" class="${!s.lowMotion?'on':''}">流畅（全动效）</button><button data-lm="1" class="${s.lowMotion?'on':''}">节能（低动效）</button></div>
