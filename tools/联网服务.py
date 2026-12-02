@@ -5,6 +5,7 @@
 不启动也不影响沙丘核心功能（K 线降级本地快照、要闻降级内置快照）。
 """
 import json
+from news_source import read_news
 import re
 import threading
 import urllib.request
@@ -15,7 +16,7 @@ SINA_K_URL = ("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/"
               "var%20_=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=XAU")
 SINA_RT_URL = "https://hq.sinajs.cn/list=hf_XAU"
 SINA_NEWS_URL = ("https://feed.mix.sina.com.cn/api/roll/get"
-                "?pageid=153&lid=2516&k=&num=20&page=1")   # 新浪财经滚动
+                "?pageid=153&lid=2516&k=&num=80&page=1")   # 新浪财经滚动
 HEADERS = {"Referer": "https://finance.sina.com.cn",
            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 ALLOW_HOSTS = ("stock2.finance.sina.com.cn", "hq.sinajs.cn", "feed.mix.sina.com.cn")
@@ -123,8 +124,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/news":
             try:
-                raw = http_get(SINA_NEWS_URL)
-                self._json(json.loads(raw))
+                self._json(read_news())
             except Exception as e:
                 self._json({"err": "upstream", "detail": str(e)}, 502)
             return

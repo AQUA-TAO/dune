@@ -6,7 +6,7 @@ import sys, io, os
 
 PARTS = ["p1_head.html", "p2_data.js", "p3_core.js", "p4a_ui.js",
          "p4b_ui.js", "p4c_ui.js", "p5_extra.js", "p6_smart.js",
-         "p7_media.js"]
+         "p7_media.js", "p8_world.js", "p9_polish.js"]
 TAIL = "</script>\n</body>\n</html>\n"
 
 def find_src(base):
@@ -28,7 +28,11 @@ def main():
     buf = io.StringIO()
     for p in PARTS:
         with io.open(os.path.join(src, p), "r", encoding="utf-8") as f:
-            buf.write(f.read())
+            content = f.read()
+            if p == "p1_head.html":
+                with io.open(os.path.join(src, "polish.css"), encoding="utf-8") as css:
+                    content = content.replace("</style>", css.read() + "\n</style>")
+            buf.write(content)
         buf.write("\n")
     buf.write(TAIL)
     with io.open(out, "w", encoding="utf-8", newline="") as f:

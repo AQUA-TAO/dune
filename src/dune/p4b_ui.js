@@ -391,56 +391,7 @@ const JUDGE = {prefillCat:'', lastCtx:null};
 /* 审判页状态（v3.1 原有，balanceSvg 重写时误删，补回） */
 
 /* 天平舞台（v3.3 像素秤 · 肉鸽风方块拼装）：buy → 物品端（左）下沉 = 负角；swap → 黄金端（右）下沉 = 正角 */
-function balanceSvg(itemName, goldGram, verdict){
-  const angle = verdict === 'buy' ? -9 : verdict === 'swap' ? 11 : 3;
-  const goldLabel = fmtG(goldGram) + 'g';
-  const px = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#0b0e17" stroke-width="2"/>`;
-  return `
-  <div class="balance-stage">
-    <div class="anu-frames" style="position:relative;flex:none">
-      <img src="${MEDIA_ANUBIS_A}" alt="审判官阿努比斯·像素立绘" class="anubis-wall anu-a">
-      <img src="${MEDIA_ANUBIS_B}" alt="审判官阿努比斯·挥杖" class="anubis-wall anu-b">
-      <div class="anubis-cap">阿努比斯 · 秤心者</div>
-    </div>
-    <div class="balance-body">
-      <svg viewBox="0 0 340 210" class="balance-svg">
-        <!-- 底座（三层砖阶） -->
-        ${px(126, 195, 90, 7, 'var(--panel2)')}
-        ${px(136, 188, 70, 7, 'var(--panel2)')}
-        ${px(146, 181, 50, 7, '#8a7a5a')}
-        <!-- 立柱方格柱 + 顶帽 -->
-        ${px(166, 62, 10, 120, '#c9a86a')}
-        ${px(163, 68, 16, 4, '#a87f3a')}
-        ${px(160, 52, 22, 10, '#e8b04b')}
-        <!-- 横梁（方块条 + 像素高光，随判定旋转） -->
-        <g id="beamGroup" class="beam-group" style="transform-origin:171px 57px;transform:rotate(0deg);transition:transform 1.2s cubic-bezier(.22,1,.36,1);">
-          <rect x="56" y="53" width="230" height="8" fill="#c9a86a" stroke="#0b0e17" stroke-width="2"/>
-          <rect x="60" y="53" width="222" height="3" fill="#ead9a8"/>
-          <rect x="56" y="53" width="6" height="8" fill="#e8b04b" stroke="#0b0e17" stroke-width="1.5"/>
-          <rect x="280" y="53" width="6" height="8" fill="#e8b04b" stroke="#0b0e17" stroke-width="1.5"/>
-          <!-- 像素吊索 -->
-          ${px(86, 61, 4, 24, '#8f7cf0')}
-          ${px(252, 61, 4, 24, '#8f7cf0')}
-          <!-- 托盘（阶梯浅碗，方块拼装） -->
-          ${px(64, 85, 48, 6, 'var(--panel2)')}
-          ${px(72, 91, 32, 6, 'var(--panel)')}
-          ${px(230, 85, 48, 6, 'var(--panel2)')}
-          ${px(238, 91, 32, 6, 'var(--panel)')}
-          <!-- 物品端（像素块物品） -->
-          ${px(78, 71, 14, 12, '#a06a3a')}
-          ${px(82, 64, 10, 7, '#c98a2a')}
-          <!-- 黄金端（像素金锭） -->
-          ${px(248, 71, 16, 12, '#e8b04b')}
-          ${px(252, 64, 9, 7, '#f3d38a')}
-        </g>
-        <!-- 端标签 -->
-        <text x="88" y="112" text-anchor="middle" font-size="10.5" fill="var(--ink2)" font-family="Segoe UI,Microsoft YaHei">${esc(String(itemName || '物品').slice(0, 6))}</text>
-        <text x="256" y="112" text-anchor="middle" font-size="10.5" fill="var(--gold)" font-family="Segoe UI,Microsoft YaHei">${goldLabel} 金</text>
-        <text x="171" y="128" text-anchor="middle" font-size="9.5" fill="var(--ink3)" font-family="Segoe UI,Microsoft YaHei">心为砝码 · 称量欲望</text>
-      </svg>
-    </div>
-  </div>`;
-}
+function balanceSvg(itemName,goldGram){return DuneJudgeMotion.balance(itemName,goldGram);}
 function renderJudge(host){
   const catId = JUDGE.prefillCat || 'shop'; JUDGE.prefillCat = '';
   host.innerHTML = `
@@ -450,25 +401,25 @@ function renderJudge(host){
       <div class="field"><label>想买什么</label><input class="inp" id="jItem" placeholder="如：一件冬天的大衣 / 一双跑鞋" maxlength="40"></div>
       <div class="field"><label>价格（元）</label><input class="inp money" id="jPrice" type="number" step="0.01" placeholder="如 1200"></div>
       <div class="field"><label>归类</label><select class="inp" id="jCat">${EXPENSE_CATS.map(c=>`<option value="${c.id}" ${c.id===catId?'selected':''}>${c.name}</option>`).join('')}</select></div>
-      <div class="field"><label>用途自评（两分法）</label><select class="inp" id="jPurpose">${PURPOSE_OPTS.map(o=>`<option value="${o.v}">${o.t}</option>`).join('')}</select></div>
+      <div class="field"><label>用途</label><select class="inp" id="jPurpose">${PURPOSE_OPTS.map(o=>`<option value="${o.v}">${o.t}</option>`).join('')}</select></div>
       <div class="field"><label>季节契合</label><select class="inp" id="jSeason">${SEASON_OPTS.map(o=>`<option value="${o.v}">${o.t}</option>`).join('')}</select></div>
       <div class="field"><label>材质耐久</label><select class="inp" id="jDur">${DURABILITY_OPTS.map(o=>`<option value="${o.v}">${o.t}</option>`).join('')}</select></div>
       <div class="field"><label>预计使用次数</label><input class="inp money" id="jUsage" type="number" step="1" placeholder="如 200（次用成本=价格÷次数）"></div>
       <div class="field"><label>比价情况</label><select class="inp" id="jPriceCmp">${PRICE_CMP_OPTS.map(o=>`<option value="${o.v}">${o.t}</option>`).join('')}</select></div>
-      <div class="field"><label>此刻的情绪（诚实选）</label><select class="inp" id="jEmotion">${EMOTION_OPTS.map(o=>`<option value="${o.v}">${o.t}</option>`).join('')}</select></div>
+      <div class="field"><label>此刻心情</label><select class="inp" id="jEmotion">${EMOTION_OPTS.map(o=>`<option value="${o.v}">${o.t}</option>`).join('')}</select></div>
       <div class="field"><label>紧迫度</label><select class="inp" id="jUrgent">
         <option value="later">可以等（冷静期）</option>
         <option value="week">本周内要用</option>
         <option value="now">今天就想要</option>
       </select></div>
     </div>
-    <div class="field"><label>充分说说你的理由 —— 为什么想买？</label>
+    <div class="field"><label>为什么想买</label>
       <textarea class="inp" id="jReason" rows="3" maxlength="300" placeholder="例如：冬天通勤没有厚外套，旧的起球了；单位着装要求……阿努比斯会认真读"></textarea></div>
-    <button class="btn primary block" id="jGo" style="margin-top:4px">开 始 审 判</button>
+    <button class="btn primary block" id="jGo" style="margin-top:4px">交 予 天 平</button>
   </div>
-  <div id="jResult"><div class="card" style="text-align:center;padding:36px 20px">
-    <div style="font-size:15.5px;font-weight:800;letter-spacing:3px;color:var(--ink2)">天平将在这里立起</div>
-    <div style="font-size:12.5px;color:var(--ink3);margin-top:10px;line-height:2">填好单子与理由 →「开始审判」<br>阿努比斯的天平 · 五维评分 · 判决印章将出现在这里</div>
+  <div id="jResult"><div class="card judge-preview">
+    ${balanceSvg('你的心愿',0,'wait')}
+    <button class="btn ghost" id="jTry">试试天平 <span aria-hidden="true">↗</span></button>
   </div></div>
   <div class="card" style="margin-top:16px">
     <div class="vh"><h3>审判历史</h3>${STORE.judgments.length?`<span class="tag-soft">${STORE.judgments.length} 次 · 劝住冲动 ${STORE.judgments.filter(j=>j.verdict!=='buy').length} 次</span>`:''}</div>
@@ -479,6 +430,8 @@ function renderJudge(host){
       '<div class="empty">每一次审判都会留档：当时金价、五维状态、理由与判决</div>'}
   </div>`;
   host.querySelector('#jGo').addEventListener('click', () => runJudge(host));
+  DuneJudgeMotion.start(host.querySelector('.balance-stage'),'wait',true);
+  host.querySelector('#jTry').addEventListener('click',()=>DuneJudgeMotion.start(host.querySelector('.balance-stage'),'swap'));
 }
 function runJudge(host){
   const item = host.querySelector('#jItem').value.trim();
@@ -530,35 +483,8 @@ function runJudge(host){
     ${r.facts.map(f => `<div class="kf"><span>${f[0]}</span><b>${f[1]}</b></div>`).join('')}
     ${reason?`<div class="kf"><span>你的理由（留档）</span><b style="max-width:320px">${esc(reason)}</b></div>`:''}
   </div>`;
-  const beam = res.querySelector('#beamGroup');
-  const finalAngle = r.verdict === 'buy' ? -9 : r.verdict === 'swap' ? 11 : 3;
-  const low = document.body.classList.contains('dune-low-motion');
-  /* v3.2 两阶段起手：阿努比斯先挥臂（两帧硬切 + 吱呀声），天平再起摆判定 */
-  const frames = res.querySelector('.anu-frames');
-  const playBeam = () => {
-    if (beam){
-      if (low){ beam.style.transform = 'rotate(' + finalAngle + 'deg)'; DuneSFX.gavel(); }
-      else {
-        beam.animate([
-          {transform:'rotate(0deg)'},
-          {transform:'rotate(' + (finalAngle*.4) + 'deg)', offset:.32},
-          {transform:'rotate(' + (finalAngle*.08) + 'deg)', offset:.62},
-          {transform:'rotate(' + finalAngle + 'deg)'}
-        ], {duration:2600, easing:'cubic-bezier(.22,1,.36,1)', fill:'forwards'});
-        setTimeout(() => DuneSFX.gavel(), 2450);
-        setTimeout(() => DuneSFX.sand(10), 2650);
-      }
-    } else { DuneSFX.gavel(); }
-  };
-  if (frames && !low){
-    let n = 0;
-    const seq = setInterval(() => {
-      frames.classList.toggle('striking');
-      DuneSFX.creak();
-      if (++n >= 4){ clearInterval(seq); frames.classList.remove('striking'); setTimeout(playBeam, 300); }
-    }, 210);
-  } else { playBeam(); }
-  res.querySelector('#jClose').addEventListener('click', () => { res.innerHTML = ''; });
+  DuneJudgeMotion.start(res.querySelector('.balance-stage'),r.verdict);
+  res.querySelector('#jClose').addEventListener('click', () => { DuneJudgeMotion.stop(); res.innerHTML = ''; });
   const buyIt = res.querySelector('#jBuyIt');
   if (buyIt) buyIt.addEventListener('click', () => { CALC.buf=''; CALC.cat=catId; CALC.note=item; CALC.type='expense'; CALC.items=[]; go('calc'); });
   const goldIt = res.querySelector('#jGoldIt');

@@ -5,3 +5,5 @@ android/app/src/main/assets/dune.html
 *.apk
 .temp/
 __pycache__/
+# Extracted copies of artwork already embedded in p7_media.js
+verification/reference/

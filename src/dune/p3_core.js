@@ -174,13 +174,14 @@ function applyThemeBg(){
   const el = document.getElementById('bgPhoto');
   if (!el) return;
   const t = themeConf();
-  const img = (t.photo && typeof MEDIA_BG !== 'undefined' && MEDIA_BG[t.id]) || '';
+  const img = window.DuneWorld ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DuneWorld.background(t.id)) : (t.photo && typeof MEDIA_BG !== 'undefined' && MEDIA_BG[t.id]) || '';
   el.style.backgroundImage = img ? 'url("' + img + '")' : '';
   el.style.setProperty('--bg-veil', t.veil || 'rgba(11,14,23,.74)');
   el.classList.toggle('has-photo', !!img);
 }
 function lock(){
   KEY = null; clearTimeout(_saveTimer);
+  DuneFX._towerScene?.stop(); window.DuneJudgeMotion?.stop();
   stopIdleWatch();
   appEl().hidden = true; loginView().hidden = false;
   document.getElementById('viewRoot').innerHTML = '';
@@ -271,12 +272,14 @@ function buildNav(){
   nav.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => go(b.dataset.v)));
 }
 function go(view){
+  if (typeof DuneFX !== 'undefined' && DuneFX._towerScene) { DuneFX._towerScene.stop(); DuneFX._towerScene = null; }
+  if (window.DuneJudgeMotion) DuneJudgeMotion.stop();
   _curView = view;
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   const meta = NAV_ITEMS.find(n => n.id === view);
   const titleEl = document.getElementById('viewTitle');
   /* v3.3：非首页时顶栏带「⌂ 首页」快捷返回（各页快速回首页） */
-  titleEl.innerHTML = (view !== 'dash' ? `<button class="home-back" title="返回首页">⌂</button>` : '') + `<span>${meta ? meta.name : ''}</span>`;
+  titleEl.innerHTML = (view !== 'dash' ? `<button class="home-back" title="返回首页" aria-label="返回首页">⌂</button>` : '') + `<span>${meta ? meta.name : ''}</span>`;
   const hb = titleEl.querySelector('.home-back');
   if (hb) hb.addEventListener('click', () => go('dash'));
   const root = document.getElementById('viewRoot');
@@ -284,37 +287,46 @@ function go(view){
   const host = root.firstElementChild;
   const renderers = {dash:renderDash, calc:renderCalc, ledger:renderLedger, wage:renderWage, assets:renderAssets, budget:renderBudget, judge:renderJudge, report:renderReport, settings:renderSettings};
   (renderers[view] || renderDash)(host);
-  window.scrollTo(0,0);
+  host.querySelectorAll('.field').forEach((field,i)=>{const label=field.querySelector('label'),input=field.querySelector('input,select,textarea');if(label&&input&&!label.htmlFor){if(!input.id)input.id='field-'+view+'-'+i;label.htmlFor=input.id;}});
+  root.scrollTop = 0;
 }
 
 /* ---------- 6.5 每日经济要闻（v3.3：代理 → 壳桥 → 内置快照三级） ---------- */
+function newsTopic(title){
+  if(/巴菲特/.test(title))return 'buffett';
+  if(/PMI|采购经理/.test(title))return 'pmi';
+  if(/金价|黄金价格|现货黄金/.test(title))return 'gold-price';
+  if(/油价|原油价格/.test(title))return 'oil-price';
+  if(/降息|加息|利率决议/.test(title))return 'interest-rates';
+  return title.replace(/[\s，。！？、：；·—]/g,'');
+}
+function selectNews(rows){
+  const seen=new Set(),topics=new Set();
+  return (Array.isArray(rows)?rows:[]).filter(n=>{if(!n||typeof n.t!=='string'||typeof n.url!=='string'||!/^https?:\/\//i.test(n.url))return false;const key=n.t.replace(/[\s，。！？、：；·—]/g,'');if(!key||seen.has(key))return false;seen.add(key);return true;})
+    .map(n=>({...n,_s:newsScore(n.t)})).sort((a,b)=>b._s-a._s||(b.ts||0)-(a.ts||0))
+    .filter(n=>{const key=newsTopic(n.t);if(topics.has(key))return false;topics.add(key);return true;}).slice(0,5);
+}
+let _newsPending=null;
 async function fetchNews(refresh){
-  const cache = (function(){ try { return JSON.parse(localStorage.getItem(NEWS_CACHE_KEY) || 'null'); } catch(e){ return null; } })();
-  const today = todayStr();
-  if (!refresh && cache && cache.day === today && cache.items && cache.items.length) return cache.items;
-  let items = null;
-  const tryJson = (txt) => {
-    try {
-      const j = JSON.parse(txt);
-      const arr = j && j.result && j.result.data || [];
-      const out = arr.map(x => ({t: (x.title || '').trim(), url: x.url || '', src: '新浪财经', time: new Date((x.ctime || 0) * 1000).toLocaleString('zh-CN', {hour12: false}) })).filter(x => x.t);
-      return out.length ? out : null;
-    } catch(e){ return null; }
-  };
-  try {  // ① 本地行情代理转发（联网服务.py /news）
-    const r = await fetchTimeout(PROXY_BASE + '/news', 5000);
-    items = tryJson(typeof r === 'string' ? r : JSON.stringify(r));
-  } catch(e){}
-  if (!items && typeof DuneBridge !== 'undefined' && DuneBridge.fetchUrl){  // ② 安卓壳桥直拉
-    try { items = tryJson(DuneBridge.fetchUrl(SINA_NEWS_URL)); } catch(e){}
-  }
-  if (!items) items = DEFAULT_NEWS;                                     // ③ 内置快照兑底
-  items = items.map(x => ({...x, _s: newsScore(x.t || '')}))
-    .filter(x => x._s > -20)
-    .sort((a, b) => b._s - (a._s))
-    .slice(0, 5);
-  localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify({day: today, items}));
-  return items;
+  const key='dune_news_cache_v2';let cache=null;
+  try{cache=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
+  if(!refresh&&cache?.live&&Date.now()-cache.fetchedAt<900000&&selectNews(cache.items||[]).length===5)return {...cache,items:selectNews(cache.items)};
+  if(_newsPending)return _newsPending;
+  _newsPending=(async()=>{
+    const parse=j=>{
+      if(typeof j==='string')j=JSON.parse(j);
+      return selectNews((j?.result?.data||[]).map(x=>({t:(x.title||'').trim(),url:x.url||'',src:'新浪财经',ts:Number(x.ctime||0)*1000})));
+    };
+    let rows=[];
+    const local=/^https?:$/.test(location.protocol)&&['localhost','127.0.0.1'].includes(location.hostname);
+    const endpoints=[...new Set([...(local?[location.origin+'/news']:[]),PROXY_BASE+'/news'])];
+    for(const endpoint of endpoints){try{rows=parse(await fetchTimeout(endpoint,19000));if(rows.length===5)break;}catch(e){}}
+    if(rows.length<5&&typeof DuneBridge!=='undefined'&&DuneBridge.fetchUrl){try{rows=parse(DuneBridge.fetchUrl(SINA_NEWS_URL));}catch(e){}}
+    if(rows.length===5){const value={items:rows,live:true,fetchedAt:Date.now()};try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}return value;}
+    const old=selectNews(cache?.items||[]);
+    return old.length===5?{items:old,live:false,fetchedAt:cache.fetchedAt,cached:true}:{items:selectNews(DEFAULT_NEWS),live:false,fetchedAt:Date.parse('2026-12-02T14:00:00+08:00'),snapshot:true};
+  })();
+  try{return await _newsPending;}finally{_newsPending=null;}
 }
 
 /* ---------- 7. Toast / Modal ---------- */
@@ -402,7 +414,7 @@ function exportLedgerCsv(){
 }
 
 /* ---------- 10. 记账/删除等基础操作 ---------- */
-function addTx(tx){ STORE.ledger.push(Object.assign({id:uid(), date:todayStr(), src:'manual'}, tx)); save(); DuneFX.towerNudge(tx.type === 'income' ? 1 : -1); }
+function addTx(tx){ STORE.ledger.push(Object.assign({id:uid(), date:todayStr(), src:'manual'}, tx)); save(); DuneFX._towerScene?.update(towerBalance()); DuneFX.towerNudge(tx.type === 'income' ? 1 : -1); }
 function softDeleteTx(id){
   confirmModal('删除这笔账', '删除后可在回收站找回（30 天内）。', () => {
     const t = STORE.ledger.find(x => x.id === id); if (t){ t.deleted = Date.now(); save(); go('ledger'); toast('已移入回收站', 'ok'); }

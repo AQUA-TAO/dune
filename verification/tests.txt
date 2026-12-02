@@ -1,0 +1,85 @@
+TAP version 13
+# Subtest: all eight models use distinct finite geometry and native scalable backgrounds
+ok 1 - all eight models use distinct finite geometry and native scalable backgrounds
+  ---
+  duration_ms: 24.463167
+  ...
+# Subtest: level changes monotonically and clamps negative/large balances
+ok 2 - level changes monotonically and clamps negative/large balances
+  ---
+  duration_ms: 0.650125
+  ...
+# Subtest: tower balance follows ledger, ignores deleted rows and asset redemptions
+ok 3 - tower balance follows ledger, ignores deleted rows and asset redemptions
+  ---
+  duration_ms: 0.5065
+  ...
+# Subtest: collapse uses one frame loop, preserves ledger and stops on navigation
+ok 4 - collapse uses one frame loop, preserves ledger and stops on navigation
+  ---
+  duration_ms: 28.930625
+  ...
+# Subtest: replacing the tower cancels old loop and key controls are removed
+ok 5 - replacing the tower cancels old loop and key controls are removed
+  ---
+  duration_ms: 1.066209
+  ...
+# Subtest: balance renders articulated guardian and two counterrotating suspended pans
+ok 6 - balance renders articulated guardian and two counterrotating suspended pans
+  ---
+  duration_ms: 0.578959
+  ...
+# Subtest: all verdicts settle correctly with level hanging pans and cancellable animation
+ok 7 - all verdicts settle correctly with level hanging pans and cancellable animation
+  ---
+  duration_ms: 2.564041
+  ...
+# Subtest: news limits five, deduplicates, rejects unsafe links and ranks policy first
+ok 8 - news limits five, deduplicates, rejects unsafe links and ranks policy first
+  ---
+  duration_ms: 3.051667
+  ...
+# Subtest: news reuses fresh live cache; refresh failure preserves original timestamp
+ok 9 - news reuses fresh live cache; refresh failure preserves original timestamp
+  ---
+  duration_ms: 2.479791
+  ...
+# Subtest: offline news fallback is explicitly snapshot and does not become a live cache
+ok 10 - offline news fallback is explicitly snapshot and does not become a live cache
+  ---
+  duration_ms: 0.692542
+  ...
+# Subtest: calculator decimal does not duplicate existing integer digits
+ok 11 - calculator decimal does not duplicate existing integer digits
+  ---
+  duration_ms: 1.244416
+  ...
+# Subtest: low motion draws once and updates only when balance changes
+ok 12 - low motion draws once and updates only when balance changes
+  ---
+  duration_ms: 0.785666
+  ...
+# Subtest: demo build uses isolated vault key and production keeps original authentication boot
+ok 13 - demo build uses isolated vault key and production keeps original authentication boot
+  ---
+  duration_ms: 71.026208
+  ...
+# Subtest: five headlines cover distinct events instead of five Buffett follow-ups
+ok 14 - five headlines cover distinct events instead of five Buffett follow-ups
+  ---
+  duration_ms: 1.419292
+  ...
+# Subtest: income and expense animation survives leaving calculator before returning home
+ok 15 - income and expense animation survives leaving calculator before returning home
+  ---
+  duration_ms: 0.831625
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 220.527625

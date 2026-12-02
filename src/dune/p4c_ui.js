@@ -114,7 +114,7 @@ function renderSettings(host){
       <div class="vh"><h3>主题</h3><span class="tag-soft">8 套 · 像素重绘 · 各配 8-bit 变奏曲</span></div>
       <div class="theme-grid">
         ${THEMES.map(t => `<div class="theme-card ${s.theme===t.id?'on':''}" data-theme="${t.id}">
-          <div class="theme-swatch" style="background:${t.sw};${(t.photo && typeof MEDIA_SWATCH!=='undefined' && MEDIA_SWATCH[t.id]) ? 'background-image:url(' + MEDIA_SWATCH[t.id] + ');background-size:cover' : ''}"></div><b>${t.name}</b><span class="theme-arch">${t.arch}</span><small>${t.desc}</small></div>`).join('')}
+          <div class="theme-swatch" style="background:${t.sw};${window.DuneWorld ? 'background-image:url(&quot;data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DuneWorld.background(t.id)) + '&quot;);background-size:cover' : ''}"></div><b>${t.name}</b><span class="theme-arch">${t.arch}</span><small>${t.desc}</small></div>`).join('')}
       </div>
       <div class="field" style="margin-top:16px"><label>背景音乐（每主题一首 8-bit 变奏曲 · 120 秒 A/B 循环 · 响度已均衡）</label>
         <div class="seg"><button data-bgm="1" class="${s.bgm?'on':''}">播放</button><button data-bgm="0" class="${!s.bgm?'on':''}">关闭</button></div>

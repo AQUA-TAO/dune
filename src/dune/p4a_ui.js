@@ -7,7 +7,8 @@ function renderDash(host){
   const bud = STORE.budgets[m];
   const pct = sm.exp > 0 ? Math.round(sm.exp / (bud && bud.total || sm.exp) * 100) : 0;
   const barW = bud && bud.total > 0 ? Math.min(100, sm.exp / bud.total * 100) : 0;
-  const netTotal = a.total;
+  const netTotal = towerBalance();
+  const world = DuneWorld.themes[STORE.settings.theme] || DuneWorld.themes.starry;
   const archMonths = 13;
   host.innerHTML = `
   <div class="quick-row">
@@ -26,9 +27,9 @@ function renderDash(host){
         <span class="pill">${a.goldGrams+0>0?'克价 '+fmt(gramPrice()):'克价 '+fmt(gramPrice())+' 元/克'}</span>
       </div>
     </div>
-    <div class="card hover" data-go="ledger" title="点击进入账本">
-      <div class="vh"><h3>沙塔 · 积沙成塔</h3><span class="tag-soft">塔高 ≈ 净资产 · 点它试试</span></div>
-      <div class="dash-tower"><canvas id="towerCv"></canvas><div class="tw-label">每一笔结余，都会让塔再高一点</div></div>
+    <div class="card tower-card">
+      <div class="vh"><h3>${world.name}</h3><button class="tower-ledger" data-go="ledger" aria-label="查看累计结余账本">结余 ${fmt(netTotal)} <span aria-hidden="true">↗</span></button></div>
+      <div class="dash-tower"><canvas id="towerCv"></canvas><div class="tw-label">点击模型 · 散落重筑</div></div>
     </div>
   </div>
   <div class="grid g3" style="margin-bottom:16px">
@@ -55,15 +56,16 @@ function renderDash(host){
       </div></div>
     </div>
     <div class="card" id="newsCard">
-      <div class="vh"><h3>每日经济要闻</h3><span class="tag-soft">5 条 · 精选</span><button class="btn ghost" id="newsRefresh" style="font-size:11.5px;padding:4px 10px">↻ 刷新</button></div>
+      <div class="vh"><h3>每日经济要闻</h3><button class="btn ghost" id="newsRefresh" style="font-size:11.5px;padding:4px 10px">↻ 刷新</button></div>
       <div id="newsList"><div class="news-loading">正在获取今日要闻…</div></div>
-      <div class="news-src" id="newsSrc">来源：新浪财经滚动 · 离线时为内置快照</div>
+      <div class="news-src" id="newsSrc"></div>
     </div>
   </div>`;
   host.querySelectorAll('[data-go]').forEach(c => c.addEventListener('click', e => {
-    if (e.target.closest('button')) return;           // 卡内按钮不触发跳转
+    if (e.target.closest('button') && e.target.closest('button') !== c) return;           // 卡内按钮不触发跳转
     go(c.dataset.go);
   }));
+  host.querySelectorAll('.card[data-go]').forEach(c=>{c.tabIndex=0;c.setAttribute('role','link');c.addEventListener('keydown',e=>{if(e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(c.dataset.go);}});});
   host.querySelector('#qkCalc').addEventListener('click', () => go('calc'));
   host.querySelector('#qkJudge').addEventListener('click', () => go('judge'));
   host.querySelector('#qkSmart').addEventListener('click', () => openSmartEntry());
@@ -73,36 +75,30 @@ function renderDash(host){
   DuneFX.animMoney(document.getElementById('dashTotal'), a.total);
   loadNewsList(false);                                  // 每日经济要闻
   const nr = host.querySelector('#newsRefresh');
-  if (nr) nr.addEventListener('click', e => { e.stopPropagation(); loadNewsList(true); toast('已刷新今日要闻', 'ok'); });
+  if (nr) nr.addEventListener('click', e => { e.stopPropagation(); loadNewsList(true); });
 }
 function statCard(cap, val, prev, goodUp, goTo){
   const d = prev ? (val - prev) / Math.abs(prev || 1) * 100 : 0;
   const dTxt = prev ? (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '持平 ') + Math.abs(d).toFixed(1) + '% 上月' : '首月';
   const cls = d > 0 ? (goodUp ? 'up' : 'down') : d < 0 ? (goodUp ? 'down' : 'up') : '';
   return `<div class="card hover" data-go="${goTo||'report'}" title="点击查看报表">
-    <div class="stat-cap">${cap} ↗</div>
+    <div class="stat-cap">${cap}</div>
     <div class="stat-big money ${val<0?'':''}" style="color:${val<0?'var(--bad)':cap==='本月支出'?'var(--ink)':'var(--ok)'}">${fmt(val)}</div>
     <div class="delta ${cls}" style="margin-top:6px">${dTxt}</div>
   </div>`;
 }
 /* —— 新闻列表加载（v3.3）—— */
 async function loadNewsList(refresh){
-  const box = document.getElementById('newsList');
-  if (!box) return;
-  try {
-    if (refresh) box.innerHTML = '<div class="news-loading">正在刷新…</div>';
-    const items = await fetchNews(refresh);
-    if (!document.getElementById('newsList')) return;   // 已翻页
-    box.innerHTML = items.map((n, i) => `
-      <a class="news-row" href="${esc(n.url||'#')}" target="_blank" rel="noopener noreferrer">
-        <span class="news-idx">${i+1}</span><span class="news-t">${esc(n.t)}</span><span class="news-src">${esc(n.src||'')}</span>
-      </a>`).join('');
-  } catch(e){
-    box.innerHTML = DEFAULT_NEWS.map((n, i) => `
-      <a class="news-row" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
-        <span class="news-idx">${i+1}</span><span class="news-t">${esc(n.t)}</span><span class="news-src">${esc(n.src)}</span>
-      </a>`).join('');
-  }
+  const box=document.getElementById('newsList'),src=document.getElementById('newsSrc'),button=document.getElementById('newsRefresh');
+  if(!box||box.dataset.loading)return;box.dataset.loading='1';box.setAttribute('aria-busy','true');if(button)button.disabled=true;
+  try{
+    const result=await fetchNews(refresh);if(!box.isConnected)return;
+    box.innerHTML=result.items.map((n,i)=>`<a class="news-row" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><span class="news-idx">${String(i+1).padStart(2,'0')}</span><span class="news-t">${esc(n.t)}<small>${esc(n.src)}${n.ts?' · '+new Date(n.ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</small></span><span class="news-arrow" aria-hidden="true">↗</span></a>`).join('');
+    const date=new Date(result.fetchedAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    if(src)src.textContent=result.live?'实时获取 · '+date:result.cached?'联网暂不可用 · 保留 '+date+' 缓存':'联网暂不可用 · '+date+' 核验快照';
+    if(refresh)toast(result.live?'已更新五条要闻':'暂未获取新消息，保留已有要闻',result.live?'ok':'warn');
+  }catch(e){box.innerHTML='<div class="news-loading">要闻暂不可用</div>';if(src)src.textContent='请稍后刷新';}
+  finally{delete box.dataset.loading;box.removeAttribute('aria-busy');if(button)button.disabled=false;}
 }
 function donutSvg(a){
   const segs = [
@@ -156,9 +152,9 @@ function renderCalc(host){
         <div class="cat-quick" id="calcQuick"></div>
         <div class="cat-sub" id="calcSub"></div>
         <div class="grid g3" style="gap:10px;margin-top:10px">
-          <div class="field"><label>分类</label><select class="inp" id="calcCat"></select></div>
-          <div class="field"><label>备注（选填）</label><input class="inp" id="calcNote" placeholder="细分/店名" maxlength="40"></div>
-          <div class="field"><label>日期</label><input class="inp" type="date" id="calcDate"></div>
+          <div class="field"><label for="calcCat">分类</label><select class="inp" id="calcCat"></select></div>
+          <div class="field"><label for="calcNote">备注（选填）</label><input class="inp" id="calcNote" placeholder="细分/店名" maxlength="40"></div>
+          <div class="field"><label for="calcDate">日期</label><input class="inp" type="date" id="calcDate"></div>
         </div>
         <div class="calc-pad" style="margin-top:12px">
           <button class="ckey numk" data-k="7">7</button><button class="ckey numk" data-k="8">8</button><button class="ckey numk" data-k="9">9</button><button class="ckey del" data-k="back">⌫</button>
@@ -173,7 +169,7 @@ function renderCalc(host){
         <div class="seg seg-mini"><button data-r="exp" class="${CALC.ring==='exp'?'on':''}">支出</button><button data-r="inc" class="${CALC.ring==='inc'?'on':''}">收入</button></div>
       </div>
       <div id="calcRingBody"></div>
-      <div class="news-src">记一笔就能看到结构变化 · 点环形可切换收支</div>
+
     </div>
   </div>`;
   const catList = CALC.type === 'income' ? INCOME_CATS : EXPENSE_CATS;
@@ -229,8 +225,8 @@ function renderCalcSide(host){
   const cur = cats.find(c => c.id === CALC.cat);
   subBox.innerHTML = (cur && cur.sub) ? `<span class="sub-cap">细分：</span>` + cur.sub.map(s => `<button data-s="${s}" class="${CALC.sub===s?'on':''}">${s}</button>`).join('') : '';
   subBox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-    CALC.sub = b.dataset.s;
-    if (!CALC.note || CALC.note === CALC.sub) CALC.note = b.dataset.s;
+    const previousSub = CALC.sub; CALC.sub = b.dataset.s;
+    if (!CALC.note || CALC.note === previousSub) CALC.note = b.dataset.s;
     host.querySelector('#calcNote').value = CALC.note;
     renderCalcSide(host);
   }));
@@ -272,7 +268,7 @@ function keyPress(k){
   const audio = null;
   if (k === 'back'){ CALC.buf = CALC.buf.slice(0, -1); }
   else if (k === 'clear'){ CALC.buf = ''; }
-  else if (k === '.'){ if (!CALC.buf.includes('.')) CALC.buf += (CALC.buf || '0') + '.'; if (CALC.buf==='00.') CALC.buf='0.'; }
+  else if (k === '.'){ if (!CALC.buf.includes('.')) CALC.buf = (CALC.buf || '0') + '.'; if (CALC.buf==='00.') CALC.buf='0.'; }
   else if (k === '00'){ if (CALC.buf && !CALC.buf.endsWith('.')) CALC.buf += '00'; }
   else if (k === 'plus'){ commitOne(false); }
   else if (k === 'done'){ commitOne(true); return; }

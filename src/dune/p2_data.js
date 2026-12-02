@@ -6,13 +6,13 @@ const DUNE_VAULT_KEY = 'dune_vault_v1';
 
 // —— 支出分类（v3.3 对齐主流记账软件：大类 + 贴近生活的细分 sub，旧 id 全兼容） ——
 const EXPENSE_CATS = [
-  {id:'food',   name:'餐饮',  qk:'早餐',  color:'#e8b04b', sub:['早餐','午餐','晚餐','夜宵','奶茶咖啡','零食']},
-  {id:'meal',   name:'正餐',  qk:'正餐',  color:'#d98f18', sub:['下馆子','外卖','食堂','聚餐']},
+  {id:'food',   name:'餐饮',  qk:'餐饮',  color:'#e8b04b', sub:['早餐','午餐','晚餐','外卖','夜宵','奶茶咖啡','零食']},
+  {id:'meal',   name:'外出聚餐',  qk:'聚餐',  color:'#d98f18', sub:['下馆子','朋友聚餐','家庭聚餐','工作餐']},
   {id:'fruit',  name:'水果生鲜', qk:'水果', color:'#8fd85a', sub:['水果','蔬菜','肉蛋','海鲜']},
   {id:'trans',  name:'交通',  qk:'交通',  color:'#4cc9f0', sub:['公交地铁','打车','加油充电','停车过路','火车机票']},
   {id:'daily',  name:'日用',  qk:'日用',  color:'#8f7cf0', sub:['超市百货','纸品清洁','家居杂货']},
   {id:'shop',   name:'购物',  qk:'购物',  color:'#ff6b6b', sub:['服饰鞋包','美妆护肤','数码家电','图书文具']},
-  {id:'home',   name:'居住',  qk:'居住',  color:'#37c6d8', sub:['房租房贷','水电燃气','物业费','通讯网费']},
+  {id:'home',   name:'居住',  qk:'居住',  color:'#37c6d8', sub:['房租','房贷','水费','电费','燃气费','物业费','话费','宽带']},
   {id:'fun',    name:'文娱',  qk:'文娱',  color:'#c7f568', sub:['电影演出','游戏充值','运动健身','旅游住宿']},
   {id:'social', name:'人情',  qk:'人情',  color:'#f0868f', sub:['红白喜事','礼物打赏','请客随份']},
   {id:'edu',    name:'教育',  qk:'教育',  color:'#7cc4e8', sub:['课程培训','书籍','考证']},
@@ -38,7 +38,7 @@ function catInfo(catId, income){
    veil ：背景图上的主题色纱罩（上下浓中段透，保证文字可读）
     每主题一首内嵌 BGM（MEDIA_BGM，8-bit 化 120 秒 A/B 变奏循环） */
 const THEMES = [
-  {id:'starry', name:'星夜像素', desc:'八比特银河 · 深空蓝紫', sw:'linear-gradient(160deg,#0b0e17,#3a2f6a)', photo:true, veil:'rgba(11,14,23,.78)', arch:'沙丘'},
+  {id:'starry', name:'星夜像素', desc:'八比特银河 · 深空蓝紫', sw:'linear-gradient(160deg,#0b0e17,#3a2f6a)', photo:true, veil:'rgba(11,14,23,.78)', arch:'火箭'},
   {id:'dawn',   name:'荒漠黎明', desc:'暖米白 · 晨光橙金', sw:'linear-gradient(160deg,#f7efe2,#f4c98a)', photo:false, arch:'沙丘'},
   {id:'oasis',  name:'绿洲像素', desc:'八比特绿洲 · 棕榈倒影', sw:'linear-gradient(160deg,#07211f,#1a5c4f)', photo:true, veil:'rgba(7,33,31,.76)', arch:'沙丘'},
   {id:'ember',  name:'熔金余烬', desc:'炭黑棕 · 炽金橙红', sw:'linear-gradient(160deg,#150d0a,#5c2a10)', photo:false, arch:'沙丘'},
@@ -63,25 +63,27 @@ const ENVELOPES = [
   {id:'invest', name:'投资', dot:'#e8b04b', desc:'黄金 · 稳定币'},
   {id:'flex',   name:'弹性', dot:'#8f7cf0', desc:'享乐 · 自由'}
 ];
-const QUICK_DEFAULT = ['早餐','午餐','晚餐','奶茶咖啡','水果','公交地铁','打车','房租','水电','话费','电影','购物','日用','医疗'];
+const QUICK_DEFAULT = ['早餐','午餐','晚餐','奶茶咖啡','水果','公交地铁','打车','房租','电费','话费','文娱','购物','日用','医疗'];
 
 /* —— 每日经济要闻（v3.3：代理/壳桥拉新浪实时，此为离线快照兑底 · 按优先级排序） —— */
-const SINA_NEWS_URL = 'https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2516&k=&num=20&page=1';
+const SINA_NEWS_URL = 'https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2516&k=&num=80&page=1';
 const NEWS_CACHE_KEY = 'dune_news_cache_v1';
 const DEFAULT_NEWS = [
-  {t:'「股神」巴菲特去世，享年96岁；伯克希尔发讣告，库克发文悼念', src:'新浪财经', url:'https://k.sina.com.cn/article_7857201856_1d45362c001908whq7.html'},
-  {t:'美股三大指数集体收涨，道指六连涨，费城半导体大涨4.77%', src:'新浪财经', url:'https://cj.sina.com.cn/articles/view/7759152271/1ce7b448f00101rmxn'},
-  {t:'国际油价大涨近5%，霍尔木兹海峡航运风险推升供给担忧', src:'央广财经', url:'https://baijiahao.baidu.com/s?id=1883416860406647054&wfr=spider&for=pc'},
-  {t:'资本市场三项新规今起施行；《能源保供中长期合同管理办法》正式实施', src:'新华财经', url:'http://baijiahao.baidu.com/s?id=1883419396851531969&wfr=spider&for=pc'},
-  {t:'美国政府考虑入股英伟达，科技股力撑标普三连涨；10年期美债收益率重返5%', src:'腾讯网', url:'https://finance.eastmoney.com/a/202612023944884220.html'}
+ {t:'伯克希尔公告：名誉董事长沃伦·巴菲特去世，享年96岁',src:'伯克希尔公告',url:'https://www.berkshirehathaway.com/news/dec0126.pdf',ts:Date.parse('2026-12-01T18:00:00-05:00')},
+ {t:'11月中国制造业PMI为49.4%，较上月回升0.1个百分点',src:'国家统计局',url:'https://www.stats.gov.cn/sj/zxfbhjd/202611/t20261130_1965955.html',ts:Date.parse('2026-11-30T09:30:00+08:00')},
+ {t:'美联储通过FedNow新规，允许银行和信用社借助中介转账',src:'美联储',url:'https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm',ts:Date.parse('2026-12-01T16:00:00-05:00')},
+ {t:'华尔街科技股反弹后，亚洲股市多数上涨',src:'美联社',url:'https://apnews.com/article/1a64d4af96f4dba9240cffb351b6af8c',ts:Date.parse('2026-12-02T04:33:17Z')},
+ {t:'中东原油仍在流通，航运风险使能源供应保持脆弱',src:'美联社',url:'https://apnews.com/article/a91bc13d2af0266fc0dcfb4344165481',ts:Date.parse('2026-12-01T23:10:19Z')}
 ];
-/* 新闻优先级打分：重磅人物 > 市场行情 > 政策 > 个股杂讯 */
+/* 新闻优先级打分：重大央行与宏观政策优先，兼顾市场与人物 */
 function newsScore(t){
   let s = 0;
-  if (/巴菲特|美联储|央行|降息|加息/.test(t)) s += 50;
-  if (/金价|黄金|油价|A股|美股|指数/.test(t)) s += 30;
-  if (/新规|政策|施行|实施|监管/.test(t)) s += 20;
+  if (/巴菲特|美联储|央行|降息|加息/.test(t)) s += 60;
+  if (/金价|黄金|油价|A股|美股|指数/.test(t)) s += 35;
+  if (/新规|政策|施行|实施|监管|PMI|GDP|通胀|财政|关税|国债/.test(t)) s += 45;
   if (/日报|早报|周报|盘前|有色金属类|农产品/.test(t)) s -= 40;   // 机构日报降权
+  if (/巴菲特.*(去世|逝世)|去世.*巴菲特/.test(t)) s += 35;
+  if (/语录|箴言|悼念|回顾|投资经/.test(t)) s -= 25;
   return s;
 }
 
