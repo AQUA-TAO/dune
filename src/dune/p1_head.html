@@ -706,6 +706,81 @@ small, .pwd-meta, .dim-detail, .kf, .kf span, .kf b, .theme-arch, .note-fx,
 .field label, .tag-soft{ letter-spacing:1px; }
 /* 金价徽标小字行高 */
 #goldBadge small{ display:block; line-height:1.5; }
+/* ============ v3.3 详情精修层 ============ */
+/* ▶ 光标移到右侧（左侧不协调反馈） */
+.nav-btn.on::before{ content:none; }
+.nav-btn.on::after{ content:" ▶"; color:var(--accent); animation:pxBlink 1.2s steps(2) infinite; }
+html[data-theme="dawn"] .nav-btn.on::after, html[data-theme="louvre"] .nav-btn.on::after{ color:#8a5a10; }
+
+/* —— 八边形控件（切角）+ 砖石底纹 —— */
+.btn, .ckey, .qbtn, .inp{
+  clip-path:polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px),
+    calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+}
+.btn, .ckey, .qbtn{
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 5px, rgba(0,0,0,.09) 5px 6px),
+    repeating-linear-gradient(90deg, transparent 0 10px, rgba(0,0,0,.08) 10px 11px);
+}
+.inp, select.inp, textarea.inp{
+  background-image:repeating-linear-gradient(45deg, transparent 0 6px, rgba(255,255,255,.035) 6px 7px);
+}
+.btn{ box-shadow:none; filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5)); }
+.btn:hover{ filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5)) brightness(1.16); }
+.btn:active{ transform:translate(2px,2px); filter:drop-shadow(1px 1px 0 rgba(0,0,0,.5)); }
+.btn.primary{ filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5)); }
+.ckey{ box-shadow:none; filter:drop-shadow(2px 2px 0 rgba(0,0,0,.45)); }
+.ckey:active{ transform:translate(1px,1px); filter:drop-shadow(0 0 0 rgba(0,0,0,.5)); }
+.qbtn{ box-shadow:none; filter:drop-shadow(3px 3px 0 rgba(0,0,0,.45)); }
+
+/* —— 记一笔 v3.3：上下主列 + 右侧环形图 —— */
+.calc-grid{ display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:16px; align-items:start; }
+.calc-main{ display:flex; flex-direction:column; gap:14px; }
+.cat-sub{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.cat-sub .sub-cap{ font-size:11px; color:var(--ink3); }
+.cat-sub button{ padding:5px 11px; border:1.5px solid var(--panel-bd); background:var(--panel2); font-size:12px; color:var(--ink2); cursor:pointer }
+.cat-sub button.on{ border-color:var(--accent); color:var(--accent); background:rgba(232,176,75,.1) }
+.calc-ring{ position:sticky; top:12px }
+.seg-mini button{ padding:4px 10px; font-size:11.5px }
+.ring-wrap{ display:flex; gap:14px; align-items:center }
+.ring-list{ flex:1; display:flex; flex-direction:column; gap:6px }
+.ring-row{ display:flex; align-items:center; gap:8px; font-size:12.5px }
+.ring-dot{ width:9px; height:9px; flex:none; border:1px solid rgba(0,0,0,.5) }
+.ring-name{ color:var(--ink2); flex:1 }
+.ring-pct{ color:var(--ink3); font-size:11px; width:36px; text-align:right }
+
+/* —— 每日经济要闻卡 —— */
+#newsCard{ cursor:default }
+.news-row{ display:flex; gap:9px; padding:8px 4px; border-bottom:1px dashed var(--panel-bd); align-items:baseline; text-decoration:none }
+.news-row:hover .news-t{ color:var(--accent) }
+.news-idx{ font-family:'DunePix',monospace; font-size:11px; color:var(--accent); min-width:14px }
+.news-t{ flex:1; font-size:12.5px; line-height:1.6; color:var(--ink); font-family:'Segoe UI','Microsoft YaHei',sans-serif }
+.news-src{ font-size:10.5px; color:var(--ink3); white-space:nowrap }
+.news-loading{ font-size:12px; color:var(--ink3); padding:10px 2px }
+
+/* —— 顶栏返回首页按钮 —— */
+#viewTitle{ display:flex; align-items:center; gap:8px }
+.home-back{
+  font-family:'DunePix',monospace; font-size:13px; line-height:1; padding:4px 8px 5px;
+  background:var(--panel2); border:2px solid var(--accent); color:var(--accent); cursor:pointer;
+  clip-path:polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+}
+.home-back:hover{ background:rgba(232,176,75,.14) }
+
+/* 卡片可点跳转手势 */
+.card[data-go]{ cursor:pointer }
+.card[data-go]:hover{ border-color:var(--accent) }
+
+/* 卡通阿努比斯（像素立绘硬边渲染） */
+.anubis-wall{ image-rendering:pixelated }
+/* v3.3 补充：顶部快捷按钮实色像素块化（渐变退役） */
+.quick-row .qbtn{ border-radius:0; background:var(--accent); color:#17110a;
+  background-image:repeating-linear-gradient(0deg, transparent 0 5px, rgba(0,0,0,.09) 5px 6px), repeating-linear-gradient(90deg, transparent 0 10px, rgba(0,0,0,.08) 10px 11px); }
+.quick-row .qbtn.alt{ background:var(--panel2); color:var(--accent); border:2px solid var(--accent); }
+html[data-theme="dawn"] .quick-row .qbtn, html[data-theme="louvre"] .quick-row .qbtn{ color:#221806 }
+/* 快捷分类 chips 像素化 */
+.cat-quick button{ border-radius:2px; border:1.5px solid var(--panel-bd) }
+.cat-quick button.on{ border-color:var(--accent); color:var(--accent); background:rgba(232,176,75,.1) }
 </style>
 </head>
 <body>
@@ -754,7 +829,7 @@ small, .pwd-meta, .dim-detail, .kf, .kf span, .kf b, .theme-arch, .note-fx,
   </aside>
   <main id="main">
     <header class="topbar">
-      <div id="viewTitle">仪表盘</div>
+      <div id="viewTitle"><span>首页</span></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <button id="bgmBtn" title="背景音乐开关（当前主题专属曲目）">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>

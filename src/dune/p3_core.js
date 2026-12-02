@@ -251,13 +251,13 @@ async function refreshGold(verbose){
 
 /* ---------- 6. 路由与导航 ---------- */
 const NAV_ITEMS = [
-  {id:'dash',    name:'仪表盘', svg:'<path d="M4 13h5V4H4zM10.5 20h5V4h-5zM17 9h3v11h-3z" fill="currentColor" stroke="none" opacity=".9"/>'},
+  {id:'dash',    name:'首页', svg:'<path d="M4 13h5V4H4zM10.5 20h5V4h-5zM17 9h3v11h-3z" fill="currentColor" stroke="none" opacity=".9"/>'},
   {id:'calc',    name:'记一笔', svg:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'},
   {id:'ledger',  name:'账本', svg:'<path d="M6 3h13a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h7M9 12h7M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'},
   {id:'wage',    name:'工资明细', svg:'<circle cx="12" cy="12" r="9"/><path d="M8.5 15.5 5.5 12.5M15.5 8.5 12 12M12 12 9.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="12" cy="12" r="2" fill="currentColor"/>'},
   {id:'assets',  name:'资产', svg:'<path d="M4 17h16l-2.5-8h-3L12 3 9.5 9h-3z" fill="currentColor" opacity=".85" stroke="none"/><path d="M4 17h16v3H4z" fill="currentColor" opacity=".55" stroke="none"/>'},
   {id:'budget',  name:'预算', svg:'<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M3 10h18M7.5 15.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'},
-  {id:'judge',   name:'沙丘审判', svg:'<path d="M12 4v16M5 8h14M7 8l-3 6h6zM17 8l-3 6h6z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="12" r="0" fill="currentColor"/>'},
+  {id:'judge',   name:'秤心如意', svg:'<path d="M12 4v16M5 8h14M7 8l-3 6h6zM17 8l-3 6h6z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="12" r="0" fill="currentColor"/>'},
   {id:'report',  name:'报表', svg:'<path d="M4 20h16M7 20V10M12 20V4M17 20v-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>'},
   {id:'settings',name:'设置', svg:'<circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 2.8v3M12 18.2v3M4.2 7.2l2.6 1.5M17.2 15.3l2.6 1.5M4.2 16.8l2.6-1.5M17.2 8.7l2.6-1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'}
 ];
@@ -274,13 +274,47 @@ function go(view){
   _curView = view;
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   const meta = NAV_ITEMS.find(n => n.id === view);
-  document.getElementById('viewTitle').textContent = meta ? meta.name : '';
+  const titleEl = document.getElementById('viewTitle');
+  /* v3.3：非首页时顶栏带「⌂ 首页」快捷返回（各页快速回首页） */
+  titleEl.innerHTML = (view !== 'dash' ? `<button class="home-back" title="返回首页">⌂</button>` : '') + `<span>${meta ? meta.name : ''}</span>`;
+  const hb = titleEl.querySelector('.home-back');
+  if (hb) hb.addEventListener('click', () => go('dash'));
   const root = document.getElementById('viewRoot');
   root.innerHTML = `<article id="v-${view}"></article>`;
   const host = root.firstElementChild;
   const renderers = {dash:renderDash, calc:renderCalc, ledger:renderLedger, wage:renderWage, assets:renderAssets, budget:renderBudget, judge:renderJudge, report:renderReport, settings:renderSettings};
   (renderers[view] || renderDash)(host);
   window.scrollTo(0,0);
+}
+
+/* ---------- 6.5 每日经济要闻（v3.3：代理 → 壳桥 → 内置快照三级） ---------- */
+async function fetchNews(refresh){
+  const cache = (function(){ try { return JSON.parse(localStorage.getItem(NEWS_CACHE_KEY) || 'null'); } catch(e){ return null; } })();
+  const today = todayStr();
+  if (!refresh && cache && cache.day === today && cache.items && cache.items.length) return cache.items;
+  let items = null;
+  const tryJson = (txt) => {
+    try {
+      const j = JSON.parse(txt);
+      const arr = j && j.result && j.result.data || [];
+      const out = arr.map(x => ({t: (x.title || '').trim(), url: x.url || '', src: '新浪财经', time: new Date((x.ctime || 0) * 1000).toLocaleString('zh-CN', {hour12: false}) })).filter(x => x.t);
+      return out.length ? out : null;
+    } catch(e){ return null; }
+  };
+  try {  // ① 本地行情代理转发（联网服务.py /news）
+    const r = await fetchTimeout(PROXY_BASE + '/news', 5000);
+    items = tryJson(typeof r === 'string' ? r : JSON.stringify(r));
+  } catch(e){}
+  if (!items && typeof DuneBridge !== 'undefined' && DuneBridge.fetchUrl){  // ② 安卓壳桥直拉
+    try { items = tryJson(DuneBridge.fetchUrl(SINA_NEWS_URL)); } catch(e){}
+  }
+  if (!items) items = DEFAULT_NEWS;                                     // ③ 内置快照兑底
+  items = items.map(x => ({...x, _s: newsScore(x.t || '')}))
+    .filter(x => x._s > -20)
+    .sort((a, b) => b._s - (a._s))
+    .slice(0, 5);
+  localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify({day: today, items}));
+  return items;
 }
 
 /* ---------- 7. Toast / Modal ---------- */
@@ -368,7 +402,7 @@ function exportLedgerCsv(){
 }
 
 /* ---------- 10. 记账/删除等基础操作 ---------- */
-function addTx(tx){ STORE.ledger.push(Object.assign({id:uid(), date:todayStr(), src:'manual'}, tx)); save(); }
+function addTx(tx){ STORE.ledger.push(Object.assign({id:uid(), date:todayStr(), src:'manual'}, tx)); save(); DuneFX.towerNudge(tx.type === 'income' ? 1 : -1); }
 function softDeleteTx(id){
   confirmModal('删除这笔账', '删除后可在回收站找回（30 天内）。', () => {
     const t = STORE.ledger.find(x => x.id === id); if (t){ t.deleted = Date.now(); save(); go('ledger'); toast('已移入回收站', 'ok'); }

@@ -192,7 +192,7 @@ function renderBudget(host){
       <div class="bb-top"><span>已支出 ${fmt(sm.exp)}</span><b>${bud.total>0?'预算 '+fmt(bud.total):'未设置'}</b></div>
       <div class="progress"><i class="${sm.exp>bud.total&&bud.total>0?'over':sm.exp/bud.total>=.8&&bud.total>0?'near':''}" style="width:${bud.total>0?Math.min(100,sm.exp/bud.total*100):0}%"></i></div>
     </div>
-    ${bud.total>0?`<div style="font-size:12px;color:var(--ink3)">${sm.exp>bud.total?'已超预算 '+fmt(sm.exp-bud.total)+' 元 · 大额消费先过「沙丘审判」':'剩余可用 '+fmt(bud.total-sm.exp)+' 元'}</div>`:''}
+    ${bud.total>0?`<div style="font-size:12px;color:var(--ink3)">${sm.exp>bud.total?'已超预算 '+fmt(sm.exp-bud.total)+' 元 · 大额消费先过「秤心如意」':'剩余可用 '+fmt(bud.total-sm.exp)+' 元'}</div>`:''}
   </div>
   <div class="card" style="margin-bottom:16px">
     <div class="vh"><h3>分类预算</h3><span class="tag-soft">超 80% 变黄 · 超支变红</span></div>
@@ -232,7 +232,7 @@ function renderBudget(host){
 }
 
 /* ================================================================
-   沙丘审判 2.0 · 阿努比斯的天平（五维评价体系）
+   秤心如意 · 阿努比斯的天平（五维评价体系）
    ================================================================ */
 function scoreRingSvg(score){
   const R = 36, C = 2*Math.PI*R, frac = Math.max(0, Math.min(100, score))/100;
@@ -247,58 +247,6 @@ function scoreRingSvg(score){
 /* 阿努比斯 · 审判官（v3.2）：埃及岩板画两帧（A 站立持杖 / B 高举挥杖），
    点击开审先挥臂、天平再起摆（两阶段动画，复古两帧硬切换） */
 
-/* 天平舞台（物品端 vs 黄金端）：buy → 物品端（左）下沉 = 负角；swap → 黄金端（右）下沉 = 正角 */
-function balanceSvg(itemName, goldGram, verdict){
-  const angle = verdict === 'buy' ? -9 : verdict === 'swap' ? 11 : 3;
-  const goldLabel = fmtG(goldGram) + 'g';
-  return `
-  <div class="balance-stage">
-    <div class="anu-frames" style="position:relative;flex:none">
-      <img src="${MEDIA_ANUBIS_A}" alt="审判官阿努比斯·岩板画" class="anubis-wall anu-a">
-      <img src="${MEDIA_ANUBIS_B}" alt="审判官阿努比斯·挥杖" class="anubis-wall anu-b">
-      <div class="anubis-cap">阿努比斯 · 秤心者</div>
-    </div>
-    <div class="balance-body">
-      <svg viewBox="0 0 340 210" class="balance-svg">
-        <defs>
-          <linearGradient id="beamG" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#8f7cf0"/><stop offset=".5" stop-color="#f3d38a"/><stop offset="1" stop-color="#e8b04b"/>
-          </linearGradient>
-          <linearGradient id="goldG2" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#f3d38a"/><stop offset="1" stop-color="#c98a2a"/>
-          </linearGradient>
-        </defs>
-        <path d="M100 205 Q170 178 240 205 Z" fill="url(#goldG2)" opacity=".35"/>
-        <rect x="164" y="52" width="12" height="130" rx="5" fill="url(#beamG)"/>
-        <circle cx="170" cy="46" r="7" fill="#f3d38a"/>
-        <g id="beamGroup" class="beam-group" style="transform-origin:170px 46px;transform:rotate(0deg);transition:transform 1.2s cubic-bezier(.22,1,.36,1);">
-          <rect x="60" y="42" width="220" height="9" rx="4.5" fill="url(#beamG)"/>
-          <line x1="86" y1="49" x2="86" y2="96" stroke="#b9b4c8" stroke-width="1.6"/>
-          <line x1="60" y1="49" x2="86" y2="96" stroke="#b9b4c8" stroke-width="1.2" opacity=".5"/>
-          <line x1="112" y1="49" x2="86" y2="96" stroke="#b9b4c8" stroke-width="1.2" opacity=".5"/>
-          <line x1="254" y1="49" x2="254" y2="96" stroke="#b9b4c8" stroke-width="1.6"/>
-          <line x1="228" y1="49" x2="254" y2="96" stroke="#b9b4c8" stroke-width="1.2" opacity=".5"/>
-          <line x1="280" y1="49" x2="254" y2="96" stroke="#b9b4c8" stroke-width="1.2" opacity=".5"/>
-        </g>
-        <g id="panItem">
-          <path d="M56 96 Q86 112 116 96 L106 82 Q86 92 66 82 Z" fill="var(--panel2)" stroke="var(--panel-bd)"/>
-        </g>
-        <g id="panGold">
-          <path d="M224 96 Q254 112 284 96 L274 82 Q254 92 234 82 Z" fill="var(--panel2)" stroke="var(--panel-bd)"/>
-          <circle cx="248" cy="90" r="4" fill="url(#goldG2)"/>
-          <circle cx="256" cy="92" r="4" fill="url(#goldG2)"/>
-          <circle cx="252" cy="84" r="3.4" fill="#f3d38a"/>
-          <circle cx="260" cy="86" r="3" fill="#e8b04b"/>
-        </g>
-      </svg>
-      <div class="balance-item-tag">${esc(itemName.slice(0,10))}</div>
-      <div class="balance-gold-tag">≈ ${goldLabel} 黄金</div>
-    </div>
-  </div>
-  <div class="balance-cmd">天平以现货黄金计重：${fmt(gramPrice())} 元/克 · 物品一端是你的欲望，金端是你的塔</div>`;
-}
-
-/* 五维打分：本地透明引擎 v2 */
 function judgeLocalV2(input){
   const {price, catId, purpose, reason, season, durability, emotion, priceCmp, urgent, usageTimes} = input;
   const m = monthStr(), sm = monthSum(m), bud = STORE.budgets[m], gp = gramPrice();
@@ -439,11 +387,65 @@ async function judgeLLM(ctx, panelEl){
 
 /* ---------- 审判视图（v2） ---------- */
 const JUDGE = {prefillCat:'', lastCtx:null};
+
+/* 审判页状态（v3.1 原有，balanceSvg 重写时误删，补回） */
+
+/* 天平舞台（v3.3 像素秤 · 肉鸽风方块拼装）：buy → 物品端（左）下沉 = 负角；swap → 黄金端（右）下沉 = 正角 */
+function balanceSvg(itemName, goldGram, verdict){
+  const angle = verdict === 'buy' ? -9 : verdict === 'swap' ? 11 : 3;
+  const goldLabel = fmtG(goldGram) + 'g';
+  const px = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#0b0e17" stroke-width="2"/>`;
+  return `
+  <div class="balance-stage">
+    <div class="anu-frames" style="position:relative;flex:none">
+      <img src="${MEDIA_ANUBIS_A}" alt="审判官阿努比斯·像素立绘" class="anubis-wall anu-a">
+      <img src="${MEDIA_ANUBIS_B}" alt="审判官阿努比斯·挥杖" class="anubis-wall anu-b">
+      <div class="anubis-cap">阿努比斯 · 秤心者</div>
+    </div>
+    <div class="balance-body">
+      <svg viewBox="0 0 340 210" class="balance-svg">
+        <!-- 底座（三层砖阶） -->
+        ${px(126, 195, 90, 7, 'var(--panel2)')}
+        ${px(136, 188, 70, 7, 'var(--panel2)')}
+        ${px(146, 181, 50, 7, '#8a7a5a')}
+        <!-- 立柱方格柱 + 顶帽 -->
+        ${px(166, 62, 10, 120, '#c9a86a')}
+        ${px(163, 68, 16, 4, '#a87f3a')}
+        ${px(160, 52, 22, 10, '#e8b04b')}
+        <!-- 横梁（方块条 + 像素高光，随判定旋转） -->
+        <g id="beamGroup" class="beam-group" style="transform-origin:171px 57px;transform:rotate(0deg);transition:transform 1.2s cubic-bezier(.22,1,.36,1);">
+          <rect x="56" y="53" width="230" height="8" fill="#c9a86a" stroke="#0b0e17" stroke-width="2"/>
+          <rect x="60" y="53" width="222" height="3" fill="#ead9a8"/>
+          <rect x="56" y="53" width="6" height="8" fill="#e8b04b" stroke="#0b0e17" stroke-width="1.5"/>
+          <rect x="280" y="53" width="6" height="8" fill="#e8b04b" stroke="#0b0e17" stroke-width="1.5"/>
+          <!-- 像素吊索 -->
+          ${px(86, 61, 4, 24, '#8f7cf0')}
+          ${px(252, 61, 4, 24, '#8f7cf0')}
+          <!-- 托盘（阶梯浅碗，方块拼装） -->
+          ${px(64, 85, 48, 6, 'var(--panel2)')}
+          ${px(72, 91, 32, 6, 'var(--panel)')}
+          ${px(230, 85, 48, 6, 'var(--panel2)')}
+          ${px(238, 91, 32, 6, 'var(--panel)')}
+          <!-- 物品端（像素块物品） -->
+          ${px(78, 71, 14, 12, '#a06a3a')}
+          ${px(82, 64, 10, 7, '#c98a2a')}
+          <!-- 黄金端（像素金锭） -->
+          ${px(248, 71, 16, 12, '#e8b04b')}
+          ${px(252, 64, 9, 7, '#f3d38a')}
+        </g>
+        <!-- 端标签 -->
+        <text x="88" y="112" text-anchor="middle" font-size="10.5" fill="var(--ink2)" font-family="Segoe UI,Microsoft YaHei">${esc(String(itemName || '物品').slice(0, 6))}</text>
+        <text x="256" y="112" text-anchor="middle" font-size="10.5" fill="var(--gold)" font-family="Segoe UI,Microsoft YaHei">${goldLabel} 金</text>
+        <text x="171" y="128" text-anchor="middle" font-size="9.5" fill="var(--ink3)" font-family="Segoe UI,Microsoft YaHei">心为砝码 · 称量欲望</text>
+      </svg>
+    </div>
+  </div>`;
+}
 function renderJudge(host){
   const catId = JUDGE.prefillCat || 'shop'; JUDGE.prefillCat = '';
   host.innerHTML = `
   <div class="card" style="margin-bottom:16px">
-    <div class="vh"><h3>买前审判 · 阿努比斯的天平</h3><span class="tag-soft">五维透明计算 + 天平现货计重</span></div>
+    <div class="vh"><h3>秤心如意 · 阿努比斯的天平</h3><span class="tag-soft">五维透明计算 + 天平现货计重</span></div>
     <div class="grid g2">
       <div class="field"><label>想买什么</label><input class="inp" id="jItem" placeholder="如：一件冬天的大衣 / 一双跑鞋" maxlength="40"></div>
       <div class="field"><label>价格（元）</label><input class="inp money" id="jPrice" type="number" step="0.01" placeholder="如 1200"></div>

@@ -4,18 +4,20 @@
 const DUNE_VERSION = '3.2.0';
 const DUNE_VAULT_KEY = 'dune_vault_v1';
 
-// —— 支出分类 ——
+// —— 支出分类（v3.3 对齐主流记账软件：大类 + 贴近生活的细分 sub，旧 id 全兼容） ——
 const EXPENSE_CATS = [
-  {id:'food',   name:'餐饮',  qk:'早餐',  color:'#e8b04b'},
-  {id:'meal',   name:'正餐',  qk:'正餐',  color:'#d98f18'},
-  {id:'trans',  name:'交通',  qk:'交通',  color:'#4cc9f0'},
-  {id:'daily',  name:'日用',  qk:'日用',  color:'#8f7cf0'},
-  {id:'shop',   name:'购物',  qk:'购物',  color:'#ff6b6b'},
-  {id:'home',   name:'居住',  color:'#37c6d8'},
-  {id:'fun',    name:'文娱',  color:'#c7f568'},
-  {id:'social', name:'人情',  color:'#f0868f'},
-  {id:'edu',    name:'教育',  color:'#7cc4e8'},
-  {id:'health', name:'医疗',  color:'#5ad88b'},
+  {id:'food',   name:'餐饮',  qk:'早餐',  color:'#e8b04b', sub:['早餐','午餐','晚餐','夜宵','奶茶咖啡','零食']},
+  {id:'meal',   name:'正餐',  qk:'正餐',  color:'#d98f18', sub:['下馆子','外卖','食堂','聚餐']},
+  {id:'fruit',  name:'水果生鲜', qk:'水果', color:'#8fd85a', sub:['水果','蔬菜','肉蛋','海鲜']},
+  {id:'trans',  name:'交通',  qk:'交通',  color:'#4cc9f0', sub:['公交地铁','打车','加油充电','停车过路','火车机票']},
+  {id:'daily',  name:'日用',  qk:'日用',  color:'#8f7cf0', sub:['超市百货','纸品清洁','家居杂货']},
+  {id:'shop',   name:'购物',  qk:'购物',  color:'#ff6b6b', sub:['服饰鞋包','美妆护肤','数码家电','图书文具']},
+  {id:'home',   name:'居住',  qk:'居住',  color:'#37c6d8', sub:['房租房贷','水电燃气','物业费','通讯网费']},
+  {id:'fun',    name:'文娱',  qk:'文娱',  color:'#c7f568', sub:['电影演出','游戏充值','运动健身','旅游住宿']},
+  {id:'social', name:'人情',  qk:'人情',  color:'#f0868f', sub:['红白喜事','礼物打赏','请客随份']},
+  {id:'edu',    name:'教育',  qk:'教育',  color:'#7cc4e8', sub:['课程培训','书籍','考证']},
+  {id:'health', name:'医疗',  qk:'医疗',  color:'#5ad88b', sub:['药品','门诊','体检']},
+  {id:'pet',    name:'宠物',  qk:'宠物',  color:'#e8a0b4', sub:['粮食用品','洗护医疗']},
   {id:'other',  name:'其他',  color:'#a8a29e'}
 ];
 const INCOME_CATS = [
@@ -61,7 +63,27 @@ const ENVELOPES = [
   {id:'invest', name:'投资', dot:'#e8b04b', desc:'黄金 · 稳定币'},
   {id:'flex',   name:'弹性', dot:'#8f7cf0', desc:'享乐 · 自由'}
 ];
-const QUICK_DEFAULT = ['早餐','正餐','交通','日用','购物'];
+const QUICK_DEFAULT = ['早餐','午餐','晚餐','奶茶咖啡','水果','公交地铁','打车','房租','水电','话费','电影','购物','日用','医疗'];
+
+/* —— 每日经济要闻（v3.3：代理/壳桥拉新浪实时，此为离线快照兑底 · 按优先级排序） —— */
+const SINA_NEWS_URL = 'https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2516&k=&num=20&page=1';
+const NEWS_CACHE_KEY = 'dune_news_cache_v1';
+const DEFAULT_NEWS = [
+  {t:'「股神」巴菲特去世，享年96岁；伯克希尔发讣告，库克发文悼念', src:'新浪财经', url:'https://k.sina.com.cn/article_7857201856_1d45362c001908whq7.html'},
+  {t:'美股三大指数集体收涨，道指六连涨，费城半导体大涨4.77%', src:'新浪财经', url:'https://cj.sina.com.cn/articles/view/7759152271/1ce7b448f00101rmxn'},
+  {t:'国际油价大涨近5%，霍尔木兹海峡航运风险推升供给担忧', src:'央广财经', url:'https://baijiahao.baidu.com/s?id=1883416860406647054&wfr=spider&for=pc'},
+  {t:'资本市场三项新规今起施行；《能源保供中长期合同管理办法》正式实施', src:'新华财经', url:'http://baijiahao.baidu.com/s?id=1883419396851531969&wfr=spider&for=pc'},
+  {t:'美国政府考虑入股英伟达，科技股力撑标普三连涨；10年期美债收益率重返5%', src:'腾讯网', url:'https://finance.eastmoney.com/a/202612023944884220.html'}
+];
+/* 新闻优先级打分：重磅人物 > 市场行情 > 政策 > 个股杂讯 */
+function newsScore(t){
+  let s = 0;
+  if (/巴菲特|美联储|央行|降息|加息/.test(t)) s += 50;
+  if (/金价|黄金|油价|A股|美股|指数/.test(t)) s += 30;
+  if (/新规|政策|施行|实施|监管/.test(t)) s += 20;
+  if (/日报|早报|周报|盘前|有色金属类|农产品/.test(t)) s -= 40;   // 机构日报降权
+  return s;
+}
 
 /* —— 数据源 —— */
 const GOLD_APIS = {

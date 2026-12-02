@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """沙丘 · 联网服务（可选增强，127.0.0.1:8730）
-转发新浪外盘行情（黄金 XAU 历史 K 线 / 实时），统一加 CORS 头，
-供 file:// 打开的沙丘.html 拉取真实走势数据。纯标准库，零依赖。
-不启动也不影响沙丘核心功能（仅 K 线降级为本地累积快照）。
+转发新浪外盘行情（黄金 XAU 历史 K 线 / 实时）+ 新浪财经滚动要闻，
+统一加 CORS 头，供 file:// 打开的沙丘.html 拉取真实数据。纯标准库，零依赖。
+不启动也不影响沙丘核心功能（K 线降级本地快照、要闻降级内置快照）。
 """
 import json
 import re
@@ -14,9 +14,11 @@ PORT = 8730
 SINA_K_URL = ("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/"
               "var%20_=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=XAU")
 SINA_RT_URL = "https://hq.sinajs.cn/list=hf_XAU"
+SINA_NEWS_URL = ("https://feed.mix.sina.com.cn/api/roll/get"
+                "?pageid=153&lid=2516&k=&num=20&page=1")   # 新浪财经滚动
 HEADERS = {"Referer": "https://finance.sina.com.cn",
            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-ALLOW_HOSTS = ("stock2.finance.sina.com.cn", "hq.sinajs.cn")
+ALLOW_HOSTS = ("stock2.finance.sina.com.cn", "hq.sinajs.cn", "feed.mix.sina.com.cn")
 CORS = {"Access-Control-Allow-Origin": "*",
          "Access-Control-Allow-Methods": "GET, OPTIONS",
          "Access-Control-Allow-Headers": "Content-Type"}
@@ -119,7 +121,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._json({"err": "upstream", "detail": str(e)}, 502)
             return
-        self._json({"err": "not found", "endpoints": ["/ping", "/p/k?days=30", "/p/rt"]}, 404)
+        if path == "/news":
+            try:
+                raw = http_get(SINA_NEWS_URL)
+                self._json(json.loads(raw))
+            except Exception as e:
+                self._json({"err": "upstream", "detail": str(e)}, 502)
+            return
+        self._json({"err": "not found", "endpoints": ["/ping", "/p/k?days=30", "/p/rt", "/news"]}, 404)
 
     def log_message(self, fmt, *args):
         pass
@@ -127,7 +136,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    print("[dune-proxy] listening http://127.0.0.1:%d  (K-line proxy for sina hf_XAU)" % PORT)
+    print("[dune-proxy] listening http://127.0.0.1:%d  (K-line + finance-news proxy for sina)" % PORT)
     srv.serve_forever()
 
 

@@ -61,30 +61,82 @@ const DuneFX = {
     this._raf = requestAnimationFrame(tick);
   },
 
+  /* ============ v3.3 沙塔 · 主题粒子版 ============
+     主题粒子：星夜=星星 / 黎明=沙粒 / 绿洲=水滴 / 余烬=火焰 / 长城=砖块
+     / 金字塔=小金字塔 / 卢浮宫=高卢雄鸡 / 冬宫=雪花
+     交互：收入堆高（顶冒粒子+弹升）、支出变矮（微压）、点击崩塌散开+音效+自动重筑 */
   tower(cv, netWorth){
     if (!cv) return;
-    /* v3.2 像素化：静态层 1/4 低清离屏 + nearest 放大（塔层/沙堆成像素色阶，无渐变）
-       v3.1 性能保留：离屏缓存 + 24fps 节流 + 页面隐藏暂停 */
+    this._towerCv = cv; this._towerNw = netWorth;
     const ctx = cv.getContext('2d');
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let raf = null, _lastT = 0;
     let _static = null, _staticKey = '';
+    // 脉冲状态在实例字段 this._tp（towerNudge 跨方法触发）
+    let _burst = null;                                   // 崩塌散开粒子
+    const themeId = () => STORE.settings.theme || 'starry';
+    /* —— 主题粒子绘制（ctx，网格 px，类型） —— */
+    const drawParticle = (c2, x, y, s, kind, a) => {
+      const g = Math.round, al = a === undefined ? 1 : a;
+      switch (kind){
+        case 'star':     // 星星：十字光点
+          c2.fillStyle = `rgba(243,211,138,${al})`;
+          c2.fillRect(x - g(s/2), y - s, s, s*3); c2.fillRect(x - s, y - g(s/2), s*3, s);
+          c2.fillStyle = `rgba(255,255,255,${al})`; c2.fillRect(x - g(s/2), y - g(s/2), s, s);
+          break;
+        case 'sand':     // 沙粒
+          c2.fillStyle = `rgba(232,176,75,${al})`; c2.fillRect(x - g(s/2), y - g(s/2), s, s);
+          c2.fillStyle = `rgba(243,211,138,${al*.8})`; c2.fillRect(x - g(s/2), y - g(s/2), g(s/2), g(s/2));
+          break;
+        case 'drop':     // 水滴：竖菱
+          c2.fillStyle = `rgba(79,214,165,${al})`;
+          c2.beginPath(); c2.moveTo(x, y - s); c2.lineTo(x + g(s*.7), y + g(s*.6)); c2.lineTo(x, y + s); c2.lineTo(x - g(s*.7), y + g(s*.6)); c2.closePath(); c2.fill();
+          c2.fillStyle = `rgba(220,255,245,${al*.85})`; c2.fillRect(x - g(s/2), y - g(s/3), g(s/3), g(s/3));
+          break;
+        case 'flame':    // 火焰：三层方块
+          c2.fillStyle = `rgba(255,107,60,${al})`; c2.fillRect(x - s, y - s, s*2, s*2);
+          c2.fillStyle = `rgba(255,158,61,${al})`; c2.fillRect(x - g(s*.6), y - s*1.6, g(s*1.2), s*2);
+          c2.fillStyle = `rgba(255,236,170,${al})`; c2.fillRect(x - g(s/2), y - s*1.9, s, s);
+          break;
+        case 'brick':    // 砖块
+          c2.fillStyle = `rgba(200,70,45,${al})`; c2.fillRect(x - s, y - g(s*.55), s*2, g(s*1.1));
+          c2.fillStyle = `rgba(235,238,242,${al*.7})`; c2.fillRect(x - s, y - g(s*.55), s*2, g(s*.35));
+          c2.fillStyle = `rgba(43,49,56,${al})`; c2.fillRect(x - g(s/2), y - g(s*.15), s, g(s*.3));
+          break;
+        case 'pyramid':  // 小金字塔：三阶
+          c2.fillStyle = `rgba(232,176,75,${al})`;
+          c2.fillRect(x - s, y + g(s*.5), s*2, g(s*.5));
+          c2.fillRect(x - g(s*.66), y, g(s*1.32), g(s*.5));
+          c2.fillRect(x - g(s*.34), y - g(s*.55), g(s*.68), g(s*.5));
+          c2.fillStyle = `rgba(243,211,138,${al*.9})`; c2.fillRect(x - g(s/3), y - g(s*.4), g(s/3), g(s*.4));
+          break;
+        case 'rooster':  // 高卢雄鸡：6x6 像素位图
+          { const M = [
+            [0,0,0,1,0,0],[0,0,0,1,2,0],[0,3,3,3,2,0],[0,3,3,3,3,3],[3,0,3,3,3,3],[0,0,3,3,3,0]];
+            const COLS = [null, '#d9402a', '#f3c33a', '#f2ede2'];
+            const u = Math.max(1, Math.round(s/1.6));
+            for (let r = 0; r < 6; r++) for (let q = 0; q < 6; q++){ const v = M[r][q]; if (v){ c2.fillStyle = COLS[v]; c2.globalAlpha = al; c2.fillRect(x - u*3 + q*u, y - u*3 + r*u, u, u); c2.globalAlpha = 1; } } }
+          break;
+        case 'snow':     // 雪花：六向
+          c2.fillStyle = `rgba(220,240,255,${al})`;
+          c2.fillRect(x - g(s/2), y - s*2, s, s*4); c2.fillRect(x - s*2, y - g(s/2), s*4, s);
+          c2.fillStyle = `rgba(255,255,255,${al*.9})`; c2.fillRect(x - s, y - s, s*2, s*2);
+          break;
+        default: c2.fillStyle = `rgba(232,176,75,${al})`; c2.fillRect(x - g(s/2), y - g(s/2), s, s);
+      }
+    };
+    const PARTICLES = { starry:'star', dawn:'sand', oasis:'drop', ember:'flame', greatwall:'brick', pyramid:'pyramid', louvre:'rooster', petersburg:'snow' };
+    const kindOf = () => PARTICLES[themeId()] || 'sand';
     const buildStatic = (W, H, cx, baseY, h, nw) => {
-      const PX = 6;                                            // 像素颗粒粒度（粗块设计感）
+      const PX = 6;
       const oc = document.createElement('canvas');
       oc.width = Math.max(2, Math.round(W / PX)); oc.height = Math.max(2, Math.round(H / PX));
       const c2 = oc.getContext('2d');
       const w2 = oc.width, h2 = oc.height, cx2 = w2 / 2, by2 = h2 * .93, hpx = h / PX;
-      /* 底部沙堆：三段阶梯色带（像素风分带，无渐变） */
       const bands = [['rgba(232,176,75,.05)', .98], ['rgba(232,176,75,.12)', .995], ['rgba(232,176,75,.2)', 1]];
-      bands.forEach(([cl, yy], i) => {
-        c2.fillStyle = cl;
-        c2.fillRect(0, h2 * (yy - .06 + i * .012), w2, h2 * .07);
-      });
-      c2.fillStyle = 'rgba(143,124,240,.10)';
-      c2.fillRect(w2 * .5, h2 * .8, w2 * .5, h2 * .2);
-      /* 塔身：层块实色色阶（每层单色，顶层亮、底层暗）+ 硬边描线 */
-      const layers = 9;
+      bands.forEach(([cl, yy], i) => { c2.fillStyle = cl; c2.fillRect(0, h2 * (yy - .06 + i * .012), w2, h2 * .07); });
+      c2.fillStyle = 'rgba(143,124,240,.10)'; c2.fillRect(w2 * .5, h2 * .8, w2 * .5, h2 * .2);
+      const layers = 9, kind = kindOf();
       for (let i = 0; i < layers; i++){
         const f = i / layers;
         const y = by2 - hpx * f;
@@ -95,11 +147,15 @@ const DuneFX = {
         c2.fillRect(Math.round(cx2 - w / 2), Math.round(y - hh), Math.round(w), Math.round(hh));
         c2.strokeStyle = 'rgba(11,14,23,.5)'; c2.lineWidth = 1;
         c2.strokeRect(Math.round(cx2 - w / 2) + .5, Math.round(y - hh) + .5, Math.round(w) - 1, Math.round(hh) - 1);
+        if (i < layers - 2){                              // 每层顶部 2 粒主题粒子装饰
+          drawParticle(c2, Math.round(cx2 - w * .32), Math.round(y - hh - 3), 3, kind, .95);
+          drawParticle(c2, Math.round(cx2 + w * .3), Math.round(y - hh - 4), 3, kind, .9);
+        }
       }
+      drawParticle(c2, Math.round(cx2), Math.round(by2 - hpx - 6), 4, kind, 1);  // 塔顶主粒子
       c2.font = 'bold 5px DunePix, monospace';
-      c2.fillStyle = 'rgba(185,180,200,.95)';
-      c2.textAlign = 'center';
-      c2.fillText('塔高 ' + fmt(nw) + ' 元', cx2, Math.round(by2 - hpx - 6));
+      c2.fillStyle = 'rgba(185,180,200,.95)'; c2.textAlign = 'center';
+      c2.fillText('塔高 ' + fmt(nw) + ' 元', cx2, Math.round(by2 - hpx - 10));
       return oc;
     };
     const draw = (t) => {
@@ -114,57 +170,118 @@ const DuneFX = {
       ctx.imageSmoothingEnabled = false;
       const low = document.body.classList.contains('dune-low-motion');
       const cx = W/2, baseY = H * .93;
-      const nw = Math.max(0, netWorth);
+      const nw = Math.max(0, this._towerNw !== undefined ? this._towerNw : netWorth);
       const hMax = H * .62;
-      const h = Math.min(hMax, Math.sqrt(nw) / 158 * hMax);
-      const key = W + '_' + h.toFixed(1) + '_' + nw.toFixed(0);
+      const h0 = Math.min(hMax, Math.sqrt(nw) / 158 * hMax);
+      if (!this._tp) this._tp = { v: 0, vv: 0, t: 0 };
+      const tp = this._tp;
+      if (tp.t > 0){ tp.t = Math.max(0, tp.t - 38); tp.v = tp.v * .92 + tp.vv * .08; }
+      else { tp.v *= .9; if (Math.abs(tp.v) < .3) tp.v = 0; }
+      const h = Math.max(4, h0 + tp.v);
+      const key = W + '_' + h.toFixed(1) + '_' + nw.toFixed(0) + '_' + themeId();
       if (key !== _staticKey){ _static = buildStatic(W, H, cx, baseY, h, nw); _staticKey = key; }
       ctx.clearRect(0, 0, W, H);
       if (_static) ctx.drawImage(_static, 0, 0, W, H);
       const topY = baseY - h;
-      const gl = low ? 0.9 : 0.55 + 0.45 * Math.sin(t / 700);
-      ctx.beginPath(); ctx.fillStyle = `rgba(255,236,170,${gl})`;
-      ctx.arc(cx, topY - 5, 3.6, 0, 6.283); ctx.fill();
-      ctx.beginPath(); ctx.fillStyle = `rgba(255,236,170,${gl * .18})`;
-      ctx.arc(cx, topY - 5, 14, 0, 6.283); ctx.fill();
-      if (!low && h > 6){
+      const kind = kindOf();
+      if (!low){
         const wBase = Math.max(30, W * .16);
-        for (let i = 0; i < 6; i++){
+        for (let i = 0; i < 6; i++){                            // 漂浮主题粒子
           const ph = (t / 1400 + i * .57) % 1;
-          const px = cx + Math.sin(i * 2.7 + ph * 4) * (wBase / 2 + 18);
+          const px2 = cx + Math.sin(i * 2.7 + ph * 4) * (wBase / 2 + 18);
           const py = topY - 26 + ph * (h + 30);
-          ctx.beginPath(); ctx.fillStyle = `rgba(232,176,75,${(1 - ph) * .55})`;
-          ctx.arc(px, py, 1.6, 0, 6.2832); ctx.fill();
+          const dir = kind === 'flame' ? (1 - ph) : (1 - ph);
+          drawParticle(ctx, px2, py, 3, kind, dir * .8);
         }
       }
+      if (_burst){                                               // 崩塌散开粒子
+        _burst = _burntDraw(ctx, _burst, t);
+        if (!_burst && this._tp){ this._tp.v = 0; }
+      }
+    };
+    const _burntDraw = (ctx2, parts, t) => {
+      const alive = [];
+      for (const p of parts){
+        p.x += p.vx; p.y += p.vy; p.vy += .55; p.rot += p.vr;
+        if (p.y < 230) alive.push(p);
+        ctx2.save(); ctx2.translate(p.x, p.y);
+        drawParticle(ctx2, 0, 0, p.s, p.k, Math.max(0, 1 - p.y / 230));
+        ctx2.restore();
+      }
+      return alive.length ? alive : null;
     };
     raf = requestAnimationFrame(draw);
+    if (!cv.dataset.towerBound){
+      cv.dataset.towerBound = '1';
+      cv.style.cursor = 'pointer';
+      cv.title = '点击沙塔：崩塌重筑';
+      cv.addEventListener('click', () => this.towerCollapse(cv, this._towerNw));
+    }
   },
-
-  animMoney(el, target){
+  /* 点击崩塌：粒子散开 + 音效，塔高归零后随 key 变化自动重筑 */
+  towerCollapse(cv, nwVal){
+    if (this._collapsing) return;
+    this._collapsing = true;
+    DuneSFX.wake();
+    DuneSFX.sand(16); DuneSFX.gavel();
+    setTimeout(() => DuneSFX.sand(10), 260);
+    const cv2 = cv || this._towerCv;
+    const parts = [];
+    const kinds = { starry:'star', dawn:'sand', oasis:'drop', ember:'flame', greatwall:'brick', pyramid:'pyramid', louvre:'rooster', petersburg:'snow' };
+    const k = kinds[STORE.settings.theme || 'starry'] || 'sand';
+    const W = cv2.clientWidth, H = cv2.clientHeight, cx = W/2, baseY = H * .93;
+    const nw = Math.max(0, this._towerNw !== undefined ? this._towerNw : nwVal);
+    const h = Math.min(H * .62, Math.sqrt(nw) / 158 * H * .62);
+    for (let i = 0; i < 26; i++){
+      const a = (Math.random() - .5) * 2.6;
+      parts.push({ x: cx + (Math.random() - .5) * 60, y: baseY - Math.random() * Math.max(10, h),
+        vx: Math.sin(a) * (1.4 + Math.random() * 2.6), vy: -(2 + Math.random() * 3.2),
+        vr: (Math.random() - .5) * .3, rot: 0, s: 2 + ((Math.random() * 2) | 0), k: k });
+    }
+    this._towerCv = cv2; this._towerNw = 0;         // 归零触发静态层重建（塔暂消失）
+    setTimeout(() => { this._towerNw = nw; this._collapsing = false; }, 950);   // 重筑
+    // 散开粒子绘制挂在 tower 主循环：借 _burst 字段（主循环每帧调）
+    const ctx = cv2.getContext('2d');
+    const step = () => {
+      const alive = [];
+      for (const p of parts){
+        p.x += p.vx; p.y += p.vy; p.vy += .55;
+        if (p.y < 230) alive.push(p);
+        ctx.save(); ctx.translate(p.x, p.y);
+        ctx.fillStyle = 'rgba(232,176,75,.9)';
+        ctx.fillRect(-p.s, -p.s, p.s*2, p.s*2);
+        ctx.restore();
+      }
+      if (alive.length) requestAnimationFrame(step);
+    };
+    step();
+  },
+  /* 收入/支出脉冲：+1 顶冒粒子弹升、-1 微压回位 */
+  towerNudge(dir){
+    if (!this._towerCv || document.body.classList.contains('dune-low-motion')) return;
+    if (!this._tp) this._tp = { v: 0, vv: 0, t: 0 }; this._tp.vv = dir > 0 ? 10 : -8; this._tp.t = 600;
+    if (dir > 0) DuneSFX.coin();
+  },
+  /* v3.3 补回：金额滚动动画 / 按键脉冲 / 沙落动效（tower 重写时误删） */
+  animMoney(el, val){
     if (!el) return;
-    if (document.body.classList.contains('dune-low-motion')){ el.textContent = fmt(target); return; }
-    const t0 = performance.now(), dur = 850, from = 0;
+    const t0 = performance.now(), dur = 700, from = 0;
+    const low = document.body.classList.contains('dune-low-motion');
+    if (low){ el.textContent = fmt(val); return; }
     const step = (t) => {
-      const p = Math.min(1, (t - t0) / dur);
-      const ease = 1 - Math.pow(1 - p, 3);
-      el.textContent = fmt(from + (target - from) * ease);
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(from + (val - from) * e);
       if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   },
-
-  keyPulse(){},
-  sandDrop(){
-    const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;z-index:98;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle,#ffe9a8,#e8b04b);pointer-events:none;box-shadow:0 0 12px rgba(232,176,75,.8);left:50%;top:44%;transform:translate(-50%,-50%)';
-    document.body.appendChild(d);
-    if (d.animate){
-      d.animate([{transform:'translate(-50%,-50%) scale(1.6)',opacity:1},{transform:'translate(-48%,150%) scale(.5)',opacity:0}], {duration:640, easing:'cubic-bezier(.5,0,.75,0)'});
-      setTimeout(() => d.remove(), 700);
-    } else d.remove();
+  keyPulse(){
+    const b = document.activeElement;
+    if (b && b.classList && b.classList.contains('numk')){ b.animate([{ transform:'translateY(0)' }, { transform:'translateY(2px)' }, { transform:'translateY(0)' }], { duration: 130 }); }
   },
-  /* 砖块砌入尘埃：小方片飞溅（按下主要按钮时由 JS 调用） */
+  sandDrop(){
+    this.brickDust(innerWidth * .5 + (Math.random() - .5) * 120, innerHeight * .72, 7);
+  },
   brickDust(x, y, n){
     if (document.body.classList.contains('dune-low-motion')) return;
     const cnt = n || 5;

@@ -1,6 +1,6 @@
 /* ============ 沙丘 · p4a 视图：仪表盘 / 计算器 / 账本 / 工资 ============ */
 
-/* ---------- 仪表盘 ---------- */
+/* ---------- 首页（原仪表盘 · v3.3：栏目点击互联 + 每日经济要闻） ---------- */
 function renderDash(host){
   const a = totalAssetsNow();
   const m = monthStr(), sm = monthSum(m), pm = monthSum(monthKeyOffset(m, -1));
@@ -13,10 +13,10 @@ function renderDash(host){
   <div class="quick-row">
     <button class="qbtn" id="qkCalc">＋ 记一笔</button>
     <button class="qbtn" id="qkSmart">📷 智能记账</button>
-    <button class="qbtn alt" id="qkJudge">沙丘审判 · 该不该买？</button>
+    <button class="qbtn alt" id="qkJudge">⚖ 秤心如意 · 该不该买？</button>
   </div>
   <div class="grid g23" style="margin-bottom:16px">
-    <div class="card hover">
+    <div class="card hover" data-go="assets" title="点击进入资产页">
       <div class="stat-cap"><span class="pill gold">总资产</span></div>
       <div class="hero-money money" id="dashTotal">${fmt(a.total)}</div>
       <div class="hero-sub" style="margin-top:10px">
@@ -26,19 +26,19 @@ function renderDash(host){
         <span class="pill">${a.goldGrams+0>0?'克价 '+fmt(gramPrice()):'克价 '+fmt(gramPrice())+' 元/克'}</span>
       </div>
     </div>
-    <div class="card">
-      <div class="vh"><h3>沙塔 · 积沙成塔</h3><span class="tag-soft">塔高 ≈ 净资产</span></div>
+    <div class="card hover" data-go="ledger" title="点击进入账本">
+      <div class="vh"><h3>沙塔 · 积沙成塔</h3><span class="tag-soft">塔高 ≈ 净资产 · 点它试试</span></div>
       <div class="dash-tower"><canvas id="towerCv"></canvas><div class="tw-label">每一笔结余，都会让塔再高一点</div></div>
     </div>
   </div>
   <div class="grid g3" style="margin-bottom:16px">
-    ${statCard('本月收入', sm.inc, pm.inc, true)}
-    ${statCard('本月支出', sm.exp, pm.exp, false)}
-    ${statCard('本月结余', sm.net, pm.net, true)}
+    ${statCard('本月收入', sm.inc, pm.inc, true, 'report')}
+    ${statCard('本月支出', sm.exp, pm.exp, false, 'report')}
+    ${statCard('本月结余', sm.net, pm.net, true, 'ledger')}
   </div>
   <div class="grid g2">
     ${knowCardHtml()}
-    <div class="card hover">
+    <div class="card hover" data-go="budget" title="点击进入预算页">
       <div class="vh"><h3>本月预算</h3>${bud && bud.total ? `<span class="pill ${barW>=100?'bad':barW>=80?'warn':'ok'}">${Math.round(barW)}%</span>` : ''}</div>
       ${bud && bud.total ? `
         <div class="budget-bar"><div class="bb-top"><span>已支出 ${fmt(sm.exp)}</span><b>预算 ${fmt(bud.total)}</b></div>
@@ -46,15 +46,24 @@ function renderDash(host){
         <div style="font-size:12px;color:var(--ink3)">剩余可用 ${fmt(Math.max(0, bud.total - sm.exp))} 元</div>` :
         `<div class="empty"><div class="big">还没有设置本月预算</div>给每一笔钱一个任务 → <button class="btn" id="goBudget">去设置预算</button></div>`}
     </div>
-    <div class="card hover">
-      <div class="vh"><h3>资产配比</h3><span class="tag-soft">点击资产页可增持</span></div>
+    <div class="card hover" data-go="assets" title="点击进入资产页">
+      <div class="vh"><h3>资产配比</h3><span class="tag-soft">点击可去增持</span></div>
       <div class="ring-wrap">${donutSvg(a)}<div style="flex:1">
         <div class="kv"><span style="color:var(--sand)">黄金</span><b class="money">${a.total>0?Math.round(a.goldVal/a.total*100):0}%</b></div>
         <div class="kv"><span style="color:var(--accent2)">稳定币</span><b class="money">${a.total>0?Math.round(a.stableVal/a.total*100):0}%</b></div>
         <div class="kv"><span style="color:var(--neon)">现金</span><b class="money">${a.total>0?Math.round(a.cash/a.total*100):0}%</b></div>
       </div></div>
     </div>
+    <div class="card" id="newsCard">
+      <div class="vh"><h3>每日经济要闻</h3><span class="tag-soft">5 条 · 精选</span><button class="btn ghost" id="newsRefresh" style="font-size:11.5px;padding:4px 10px">↻ 刷新</button></div>
+      <div id="newsList"><div class="news-loading">正在获取今日要闻…</div></div>
+      <div class="news-src" id="newsSrc">来源：新浪财经滚动 · 离线时为内置快照</div>
+    </div>
   </div>`;
+  host.querySelectorAll('[data-go]').forEach(c => c.addEventListener('click', e => {
+    if (e.target.closest('button')) return;           // 卡内按钮不触发跳转
+    go(c.dataset.go);
+  }));
   host.querySelector('#qkCalc').addEventListener('click', () => go('calc'));
   host.querySelector('#qkJudge').addEventListener('click', () => go('judge'));
   host.querySelector('#qkSmart').addEventListener('click', () => openSmartEntry());
@@ -62,16 +71,38 @@ function renderDash(host){
   const gb = host.querySelector('#goBudget'); if (gb) gb.addEventListener('click', () => go('budget'));
   DuneFX.tower(document.getElementById('towerCv'), netTotal);
   DuneFX.animMoney(document.getElementById('dashTotal'), a.total);
+  loadNewsList(false);                                  // 每日经济要闻
+  const nr = host.querySelector('#newsRefresh');
+  if (nr) nr.addEventListener('click', e => { e.stopPropagation(); loadNewsList(true); toast('已刷新今日要闻', 'ok'); });
 }
-function statCard(cap, val, prev, goodUp){
+function statCard(cap, val, prev, goodUp, goTo){
   const d = prev ? (val - prev) / Math.abs(prev || 1) * 100 : 0;
   const dTxt = prev ? (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '持平 ') + Math.abs(d).toFixed(1) + '% 上月' : '首月';
   const cls = d > 0 ? (goodUp ? 'up' : 'down') : d < 0 ? (goodUp ? 'down' : 'up') : '';
-  return `<div class="card hover">
-    <div class="stat-cap">${cap}</div>
+  return `<div class="card hover" data-go="${goTo||'report'}" title="点击查看报表">
+    <div class="stat-cap">${cap} ↗</div>
     <div class="stat-big money ${val<0?'':''}" style="color:${val<0?'var(--bad)':cap==='本月支出'?'var(--ink)':'var(--ok)'}">${fmt(val)}</div>
     <div class="delta ${cls}" style="margin-top:6px">${dTxt}</div>
   </div>`;
+}
+/* —— 新闻列表加载（v3.3）—— */
+async function loadNewsList(refresh){
+  const box = document.getElementById('newsList');
+  if (!box) return;
+  try {
+    if (refresh) box.innerHTML = '<div class="news-loading">正在刷新…</div>';
+    const items = await fetchNews(refresh);
+    if (!document.getElementById('newsList')) return;   // 已翻页
+    box.innerHTML = items.map((n, i) => `
+      <a class="news-row" href="${esc(n.url||'#')}" target="_blank" rel="noopener noreferrer">
+        <span class="news-idx">${i+1}</span><span class="news-t">${esc(n.t)}</span><span class="news-src">${esc(n.src||'')}</span>
+      </a>`).join('');
+  } catch(e){
+    box.innerHTML = DEFAULT_NEWS.map((n, i) => `
+      <a class="news-row" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="news-idx">${i+1}</span><span class="news-t">${esc(n.t)}</span><span class="news-src">${esc(n.src)}</span>
+      </a>`).join('');
+  }
 }
 function donutSvg(a){
   const segs = [
@@ -91,32 +122,45 @@ function donutSvg(a){
     <text x="60" y="76" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)" font-family="Segoe UI">${fmtC(a.total)}</text></svg>`;
 }
 
-/* ---------- 记一笔（计算器） ---------- */
-const CALC = {type:'expense', cat:'food', note:'', date:'', items:[], buf:'', lastCat:''};
+/* ---------- 记一笔（v3.3：上下布局 + 环形图 + 贴近生活的细分） ---------- */
+const CALC = {type:'expense', cat:'food', note:'', date:'', items:[], buf:'', lastCat:'', ring:'exp', sub:''};
 function calcBufNum(){ const n = parseFloat(CALC.buf); return isNaN(n) ? 0 : n; }
+/* 快捷词 → 大类（+可选细分）匹配：贴近主流记账软件的「快捷词直达」 */
+function matchQuick(word){
+  if (CALC.type === 'income'){
+    const c = INCOME_CATS.find(c => (c.qk || c.name) === word || c.name === word);
+    return c ? {cat: c.id, sub: ''} : null;
+  }
+  for (const c of EXPENSE_CATS){
+    if ((c.qk === word) || (c.name === word)) return {cat: c.id, sub: ''};
+    if (c.sub && c.sub.includes(word)) return {cat: c.id, sub: word};
+  }
+  return null;
+}
 function renderCalc(host){
   if (!CALC.date) CALC.date = todayStr();
   host.innerHTML = `
   <div class="calc-grid">
-    <div class="calc-screen">
-      <div class="seg" style="margin-bottom:14px">
-        <button data-t="expense" class="${CALC.type==='expense'?'on':''}">支出</button>
-        <button data-t="income" class="${CALC.type==='income'?'on':''}">收入</button>
+    <div class="card calc-main">
+      <div class="calc-screen">
+        <div class="seg" style="margin-bottom:12px">
+          <button data-t="expense" class="${CALC.type==='expense'?'on':''}">支出</button>
+          <button data-t="income" class="${CALC.type==='income'?'on':''}">收入</button>
+        </div>
+        <div class="calc-amount money ${CALC.type==='income'?'income':''}" id="calcAmt">${CALC.buf || '0'}</div>
+        <div class="calc-equiv" id="calcEquiv"></div>
+        <div class="calc-items" id="calcItems"></div>
+        <div class="calc-total"><span>待入账 ${CALC.items.length} 笔</span><b class="money" id="calcSum">0.00</b></div>
       </div>
-      <div class="calc-amount money ${CALC.type==='income'?'income':''}" id="calcAmt">${CALC.buf || '0'}</div>
-      <div class="calc-equiv" id="calcEquiv"></div>
-      <div class="calc-items" id="calcItems"></div>
-      <div class="calc-total"><span>待入账 ${CALC.items.length} 笔</span><b class="money" id="calcSum">0.00</b></div>
-    </div>
-    <div class="calc-side">
-      <div class="card">
-        <div class="stat-cap">快捷分类</div>
+      <div class="calc-forms">
         <div class="cat-quick" id="calcQuick"></div>
-        <div class="field" style="margin-top:12px"><label>分类</label>
-          <select class="inp" id="calcCat"></select></div>
-        <div class="field"><label>备注（选填）</label><input class="inp" id="calcNote" placeholder="例如：楼下的肠粉" maxlength="40"></div>
-        <div class="field"><label>日期</label><input class="inp" type="date" id="calcDate"></div>
-        <div class="calc-pad" style="margin-top:6px">
+        <div class="cat-sub" id="calcSub"></div>
+        <div class="grid g3" style="gap:10px;margin-top:10px">
+          <div class="field"><label>分类</label><select class="inp" id="calcCat"></select></div>
+          <div class="field"><label>备注（选填）</label><input class="inp" id="calcNote" placeholder="细分/店名" maxlength="40"></div>
+          <div class="field"><label>日期</label><input class="inp" type="date" id="calcDate"></div>
+        </div>
+        <div class="calc-pad" style="margin-top:12px">
           <button class="ckey numk" data-k="7">7</button><button class="ckey numk" data-k="8">8</button><button class="ckey numk" data-k="9">9</button><button class="ckey del" data-k="back">⌫</button>
           <button class="ckey numk" data-k="4">4</button><button class="ckey numk" data-k="5">5</button><button class="ckey numk" data-k="6">6</button><button class="ckey op" data-k="clear">C</button>
           <button class="ckey numk" data-k="1">1</button><button class="ckey numk" data-k="2">2</button><button class="ckey numk" data-k="3">3</button><button class="ckey op" data-k="plus">＋ 记入</button>
@@ -124,35 +168,105 @@ function renderCalc(host){
         </div>
       </div>
     </div>
+    <div class="card calc-ring">
+      <div class="vh"><h3>本月结构</h3>
+        <div class="seg seg-mini"><button data-r="exp" class="${CALC.ring==='exp'?'on':''}">支出</button><button data-r="inc" class="${CALC.ring==='inc'?'on':''}">收入</button></div>
+      </div>
+      <div id="calcRingBody"></div>
+      <div class="news-src">记一笔就能看到结构变化 · 点环形可切换收支</div>
+    </div>
   </div>`;
   const catList = CALC.type === 'income' ? INCOME_CATS : EXPENSE_CATS;
   if (!catList.find(c => c.id === CALC.cat)) CALC.cat = catList[0].id;
   const sel = host.querySelector('#calcCat');
   sel.innerHTML = catList.map(c => `<option value="${c.id}" ${c.id===CALC.cat?'selected':''}>${c.name}</option>`).join('');
-  host.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  host.querySelectorAll('.seg[data-t] button, .calc-screen .seg button').forEach(b => b.addEventListener('click', () => {
+    if (!b.dataset.t) return;
     CALC.type = b.dataset.t;
     const old = CALC.cat; CALC.cat = (CALC.type==='income'?INCOME_CATS:EXPENSE_CATS).find(c=>c.id===old)?.id || (CALC.type==='income'?INCOME_CATS:EXPENSE_CATS)[0].id;
+    CALC.sub = '';
     renderCalc(host = document.getElementById('v-calc'));
   }));
-  host.querySelectorAll('.numk,[data-k]').forEach(b => b.addEventListener('click', () => keyPress(b.dataset.k)));
+  host.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => {
+    CALC.ring = b.dataset.r;
+    host.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b));
+    renderCalcRing(host);
+  }));
+  host.querySelectorAll('.calc-ring .card, #calcRingBody').forEach(el => el.addEventListener('click', () => {
+    CALC.ring = CALC.ring === 'exp' ? 'inc' : 'exp';
+    host.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x.dataset.r === CALC.ring));
+    renderCalcRing(host);
+  }));
+  host.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => keyPress(b.dataset.k)));
   const dateI = host.querySelector('#calcDate');
   dateI.value = CALC.date;
   dateI.addEventListener('change', () => CALC.date = dateI.value || todayStr());
   host.querySelector('#calcNote').value = CALC.note;
   host.querySelector('#calcNote').addEventListener('input', e => CALC.note = e.target.value);
-  sel.addEventListener('change', () => CALC.cat = sel.value);
+  sel.addEventListener('change', () => { CALC.cat = sel.value; CALC.sub = ''; renderCalcSide(host); });
   renderCalcSide(host);
+  renderCalcRing(host);
 }
 function renderCalcSide(host){
   const quickBox = host.querySelector('#calcQuick');
+  const subBox = host.querySelector('#calcSub');
   const cats = CALC.type === 'income' ? INCOME_CATS : EXPENSE_CATS;
-  quickBox.innerHTML = cats.filter(c => c.qk).map(c => `<button data-c="${c.id}" class="${CALC.cat===c.id?'on':''}">${c.qk}</button>`).join('');
+  const quick = CALC.type === 'income'
+    ? INCOME_CATS.map(c => c.name)
+    : QUICK_DEFAULT;
+  quickBox.innerHTML = quick.map(w => {
+    const m = matchQuick(w);
+    const on = m && m.cat === CALC.cat && (m.sub ? CALC.sub === m.sub : !m.sub);
+    return `<button data-w="${w}" class="${on?'on':''}">${w}</button>`;
+  }).join('');
   quickBox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-    CALC.cat = b.dataset.c;
+    const m = matchQuick(b.dataset.w);
+    if (m){ CALC.cat = m.cat; CALC.sub = m.sub || ''; if (m.sub) CALC.note = b.dataset.w; }
     host.querySelector('#calcCat').value = CALC.cat;
+    host.querySelector('#calcNote').value = CALC.note;
+    renderCalcSide(host);
+  }));
+  const cur = cats.find(c => c.id === CALC.cat);
+  subBox.innerHTML = (cur && cur.sub) ? `<span class="sub-cap">细分：</span>` + cur.sub.map(s => `<button data-s="${s}" class="${CALC.sub===s?'on':''}">${s}</button>`).join('') : '';
+  subBox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    CALC.sub = b.dataset.s;
+    if (!CALC.note || CALC.note === CALC.sub) CALC.note = b.dataset.s;
+    host.querySelector('#calcNote').value = CALC.note;
     renderCalcSide(host);
   }));
   refreshCalcScreen();
+}
+/* —— 本月结构环形图（支出/收入可切换，记一笔即变） —— */
+function renderCalcRing(host){
+  const body = host.querySelector('#calcRingBody');
+  if (!body) return;
+  const m = monthStr(), kind = CALC.ring;
+  const agg = {};
+  STORE.ledger.forEach(t => {
+    if (t.deleted || t.date.slice(0,7) !== m) return;
+    if (kind === 'exp' ? t.type !== 'expense' : t.type !== 'income') return;
+    agg[t.cat] = (agg[t.cat] || 0) + t.amount;
+  });
+  const cats = kind === 'exp' ? EXPENSE_CATS : INCOME_CATS;
+  const arr = cats.map(c => ({name: c.name, color: c.color, v: agg[c.id] || 0})).filter(c => c.v > 0).sort((a, b) => b.v - a.v);
+  const total = arr.reduce((s, x) => s + x.v, 0);
+  let acc = 0; const R = 46, C = 2 * Math.PI * R;
+  let paths = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--panel2)" stroke-width="16"/>`;
+  arr.forEach(s => {
+    const frac = s.v / (total || 1), dash = frac * C - 3;
+    paths += `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${s.color}" stroke-width="16" stroke-linecap="round"
+      stroke-dasharray="${Math.max(0,dash)} ${C}" stroke-dashoffset="${-acc*C}" style="transition:stroke-dashoffset .6s"/>`;
+    acc += frac;
+  });
+  const list = arr.slice(0, 6).map(s => `
+    <div class="ring-row"><span class="ring-dot" style="background:${s.color}"></span><span class="ring-name">${s.name}</span>
+    <b class="money">${fmt(s.v)}</b><span class="ring-pct">${total ? Math.round(s.v/total*100) : 0}%</span></div>`).join('') || '<div class="empty">本月还没有记录</div>';
+  body.innerHTML = `
+    <div class="ring-wrap"><svg width="120" height="120" viewBox="0 0 120 120">${paths}
+      <text x="60" y="56" text-anchor="middle" font-size="10" fill="var(--ink3)">${kind==='exp'?'本月支出':'本月收入'}</text>
+      <text x="60" y="74" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)" font-family="DunePix,monospace">${fmtC(total)}</text></svg>
+      <div class="ring-list">${list}</div>
+    </div>`;
 }
 function keyPress(k){
   const audio = null;
