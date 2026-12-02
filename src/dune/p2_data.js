@@ -1,7 +1,7 @@
 /* ============ 沙丘 · p2 数据与常量（v3.2 八比特岩板画版） ============ */
 'use strict';
 
-const DUNE_VERSION = '3.4.0';
+const DUNE_VERSION = '3.5.0';
 const DUNE_VAULT_KEY = 'dune_vault_v1';
 
 // —— 支出分类（v3.3 对齐主流记账软件：大类 + 贴近生活的细分 sub，旧 id 全兼容） ——

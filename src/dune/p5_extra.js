@@ -122,85 +122,422 @@ const DuneFX = {
           c2.fillRect(x - g(s/2), y - s*2, s, s*4); c2.fillRect(x - s*2, y - g(s/2), s*4, s);
           c2.fillStyle = `rgba(255,255,255,${al*.9})`; c2.fillRect(x - s, y - s, s*2, s*2);
           break;
+        case 'leaf':     // 枫叶：五裂叶形
+          c2.fillStyle = `rgba(200,70,45,${al})`;
+          c2.beginPath();
+          c2.moveTo(x, y - s*1.2);
+          c2.lineTo(x + s*.5, y - s*.3); c2.lineTo(x + s*1.1, y - s*.5);
+          c2.lineTo(x + s*.6, y + s*.2); c2.lineTo(x + s*.9, y + s*.8);
+          c2.lineTo(x, y + s*.3); c2.lineTo(x - s*.9, y + s*.8);
+          c2.lineTo(x - s*.6, y + s*.2); c2.lineTo(x - s*1.1, y - s*.5);
+          c2.lineTo(x - s*.5, y - s*.3); c2.closePath(); c2.fill();
+          c2.strokeStyle = `rgba(120,30,15,${al*.6})`; c2.lineWidth = 1; c2.stroke();
+          c2.strokeStyle = `rgba(120,30,15,${al*.4})`; c2.beginPath();
+          c2.moveTo(x, y - s*1.2); c2.lineTo(x, y + s*.3); c2.stroke();
+          break;
+        case 'iris':     // 鸢尾花：三瓣花
+          c2.fillStyle = `rgba(120,80,180,${al})`;
+          c2.beginPath(); c2.ellipse(x, y - s*.3, s*.5, s*.8, 0, 0, 6.283); c2.fill();
+          c2.fillStyle = `rgba(160,110,210,${al})`;
+          c2.beginPath(); c2.ellipse(x - s*.5, y, s*.4, s*.6, -0.4, 0, 6.283); c2.fill();
+          c2.beginPath(); c2.ellipse(x + s*.5, y, s*.4, s*.6, 0.4, 0, 6.283); c2.fill();
+          c2.fillStyle = `rgba(220,180,240,${al*.8})`;
+          c2.beginPath(); c2.arc(x, y, s*.25, 0, 6.283); c2.fill();
+          c2.fillStyle = `rgba(255,220,100,${al})`;
+          c2.beginPath(); c2.arc(x, y, s*.12, 0, 6.283); c2.fill();
+          break;
         default: c2.fillStyle = `rgba(232,176,75,${al})`; c2.fillRect(x - g(s/2), y - g(s/2), s, s);
       }
     };
-    const PARTICLES = { starry:'star', dawn:'sand', oasis:'drop', ember:'flame', greatwall:'brick', pyramid:'pyramid', louvre:'rooster', petersburg:'snow' };
+    const PARTICLES = { starry:'star', dawn:'sand', oasis:'drop', ember:'flame', greatwall:'leaf', pyramid:'pyramid', louvre:'iris', petersburg:'snow' };
     const kindOf = () => PARTICLES[themeId()] || 'sand';
     /* —— v3.4 等距 2.5D 沙塔：菱形基座 + 阶梯分层 + 暖沙三面色 + 沙砾颗粒 + 远景剪影 —— */
     /* —— v3.4.1 全分辨率等距 2.5D 沙塔：硬边轮廓 + 三面色 + 2px 沙砾块 —— */
+    /* ============ v3.5 沙塔 · 8 主题专属建筑结构 ============
+       starry=小火箭 / dawn=沙丘 / oasis=仙人掌 / ember=火山口
+       greatwall=烽火台 / pyramid=金字塔 / louvre=埃菲尔铁塔 / petersburg=圣彼得堡模型
+       每主题独立等距绘制函数，随净资产长高，像素硬边风格 */
     const buildStatic = (W, H, cx, baseY, h, nw) => {
       const oc = document.createElement('canvas');
       oc.width = Math.max(2, Math.round(W * dpr)); oc.height = Math.max(2, Math.round(H * dpr));
       const c2 = oc.getContext('2d');
       c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c2.imageSmoothingEnabled = false;
       const cx2 = cx, by2 = baseY;
-      const BW = Math.max(40, W * .30);                                  // 底层菱形全宽（2:1 等距）
-      const L = Math.max(4, Math.min(9, Math.round(h / (H * .075))));   // 阶梯层数随塔高
-      const lh = Math.max(8, (h * .82) / L);                            // 每层屏幕高
-      let accent = '#e8b04b';
-      try { accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent; } catch(e){}
-      const LINE = 'rgba(64,46,26,.92)';
-      /* 地面菱形基座（暖沙 + 颗粒） */
-      c2.fillStyle = '#b7a68e';
-      c2.beginPath(); c2.moveTo(cx2, by2 - BW * .75); c2.lineTo(cx2 + BW * 1.5, by2);
-      c2.lineTo(cx2, by2 + BW * .75); c2.lineTo(cx2 - BW * 1.5, by2); c2.closePath(); c2.fill();
-      c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
-      for (let i = 0; i < 34; i++){ const a = Math.random() * 6.283, r = Math.random() * BW * 1.35;
-        c2.fillStyle = Math.random() < .5 ? 'rgba(120,95,60,.35)' : 'rgba(255,240,210,.4)';
-        const gx = Math.round(cx2 + Math.cos(a) * r), gy = Math.round(by2 + Math.sin(a) * r * .5);
-        c2.fillRect(gx, gy, 2, 2); }
-      /* 远景小金字塔剪影（三角轮廓，空气透视） */
-      c2.globalAlpha = .8;
-      const mx = cx2 - BW * 1.25, mw = BW * .72, mh = BW * .62;
-      c2.fillStyle = '#6f5c40';
-      c2.beginPath(); c2.moveTo(mx, by2 - mh); c2.lineTo(mx + mw * .55, by2); c2.lineTo(mx - mw * .55, by2); c2.closePath(); c2.fill();
-      c2.fillStyle = '#5c4c34';
-      c2.beginPath(); c2.moveTo(mx, by2 - mh); c2.lineTo(mx, by2); c2.lineTo(mx - mw * .55, by2); c2.closePath(); c2.fill();
-      c2.strokeStyle = 'rgba(50,36,22,.85)'; c2.lineWidth = 1.5;
-      c2.beginPath(); c2.moveTo(mx, by2 - mh); c2.lineTo(mx + mw * .55, by2); c2.stroke();
-      c2.globalAlpha = 1;
-      /* 阶梯塔身（画家算法：底→顶，每层左面→右面→顶面，硬边描线） */
-      for (let i = 0; i < L; i++){
-          const Wi = BW * (1 - i * .12);
-          const yT = by2 - (i + 1) * lh, yB = yT + lh;
-          /* 左面 */
-          c2.fillStyle = '#d4b585';
-          c2.beginPath(); c2.moveTo(cx2 - Wi / 2, yT); c2.lineTo(cx2, yT + Wi / 4);
-          c2.lineTo(cx2, yB + Wi / 4); c2.lineTo(cx2 - Wi / 2, yB); c2.closePath(); c2.fill();
-          c2.strokeStyle = LINE; c2.lineWidth = 1.8; c2.stroke();
-          /* 右面 */
-          c2.fillStyle = '#8a7248';
-          c2.beginPath(); c2.moveTo(cx2, yT + Wi / 4); c2.lineTo(cx2 + Wi / 2, yT);
-          c2.lineTo(cx2 + Wi / 2, yB); c2.lineTo(cx2, yB + Wi / 4); c2.closePath(); c2.fill(); c2.stroke();
-          /* 顶面（菱形 + 顶棱高光） */
-          c2.fillStyle = '#f7ecd0';
-          c2.beginPath(); c2.moveTo(cx2, yT - Wi / 4); c2.lineTo(cx2 + Wi / 2, yT);
-          c2.lineTo(cx2, yT + Wi / 4); c2.lineTo(cx2 - Wi / 2, yT); c2.closePath(); c2.fill(); c2.stroke();
-          c2.strokeStyle = 'rgba(255,248,225,.8)'; c2.lineWidth = 1.5;
-          c2.beginPath(); c2.moveTo(cx2, yT - Wi / 4); c2.lineTo(cx2 + Wi / 2, yT); c2.stroke();
-          /* 沙砾颗粒（2px 方块块） */
-          const n = Math.round(Wi * lh / 55);
-          for (let q = 0; q < n; q++){ const gx = cx2 + (Math.random() - .5) * Wi * .9, gy = yT + 2 + Math.random() * (lh - 4);
-            c2.fillStyle = Math.random() < .5 ? 'rgba(110,85,55,.4)' : 'rgba(255,243,215,.5)';
-            c2.fillRect(Math.round(gx), Math.round(gy), 2, 2); }
-          /* 顶面菱形颗粒 */
-          const tn = Math.round(Wi / 9);
-          for (let q = 0; q < tn; q++){ const a = Math.random() * 6.283, rr = Math.random() * Wi * .4;
-            c2.fillStyle = Math.random() < .5 ? 'rgba(110,85,55,.35)' : 'rgba(255,248,225,.55)';
-            c2.fillRect(Math.round(cx2 + Math.cos(a) * rr), Math.round(yT + Wi / 8 + Math.sin(a) * rr * .5), 2, 2); }
-          /* 主题色碎片点缀 */
-          if (i % 2 === 1){ c2.fillStyle = accent; c2.globalAlpha = .85;
-            c2.fillRect(Math.round(cx2 - Wi * .2), Math.round(yT + Wi / 9), 3, 3);
-            c2.fillRect(Math.round(cx2 + Wi * .12), Math.round(yT + Wi / 11), 2, 2); c2.globalAlpha = 1; }
-        }
-        /* 塔顶主题粒子（塔尖上方留白处，不遮挡塔体） */
-        c2.fillStyle = 'rgba(255,240,190,.25)'; c2.beginPath(); c2.arc(cx2, by2 - L * lh - 16, 9, 0, 6.283); c2.fill();drawParticle(c2, Math.round(cx2), Math.round(by2 - L * lh - 16), 5, kindOf(), 1);
+      const BW = Math.max(40, W * .28);
+      const th = themeId();
+      const accent = (() => { try { return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e8b04b'; } catch(e){ return '#e8b04b'; } })();
+      const LINE = 'rgba(50,36,22,.85)';
+      /* 通用地面菱形基座 */
+      const drawBase = () => {
+        c2.fillStyle = '#b7a68e';
+        c2.beginPath(); c2.moveTo(cx2, by2 - BW * .75); c2.lineTo(cx2 + BW * 1.5, by2);
+        c2.lineTo(cx2, by2 + BW * .75); c2.lineTo(cx2 - BW * 1.5, by2); c2.closePath(); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+        for (let i = 0; i < 30; i++){ const a = Math.random() * 6.283, r = Math.random() * BW * 1.3;
+          c2.fillStyle = Math.random() < .5 ? 'rgba(120,95,60,.3)' : 'rgba(255,240,210,.35)';
+          c2.fillRect(Math.round(cx2 + Math.cos(a) * r), Math.round(by2 + Math.sin(a) * r * .5), 2, 2); }
+        // 地面阴影（增强立体感）
+        c2.fillStyle = 'rgba(40,28,15,.25)';
+        c2.beginPath(); c2.ellipse(cx2, by2 + 3, BW * .9, BW * .25, 0, 0, 6.283); c2.fill();
+      };
+      /* 通用标签 */
+      const drawLabel = (topY) => {
         c2.font = 'bold 10px DunePix, monospace';
         c2.fillStyle = 'rgba(90,70,40,.95)'; c2.textAlign = 'center';
-        c2.fillText('塔高 ' + fmt(nw) + ' 元', cx2, Math.round(by2 - L * lh - 26));
-        return oc;
+        c2.fillText('塔高 ' + fmt(nw) + ' 元', cx2, Math.round(topY - 14));
       };
+      /* ===== 1. 小火箭（starry） ===== */
+      const drawRocket = (h) => {
+        drawBase();
+        const bw2 = Math.max(18, W * .12), bh = h * .78, topY = by2 - bh;
+        // 火焰
+        c2.fillStyle = 'rgba(255,140,40,.7)';
+        c2.beginPath(); c2.moveTo(cx2 - bw2*.35, by2); c2.lineTo(cx2, by2 + bh*.18);
+        c2.lineTo(cx2 + bw2*.35, by2); c2.closePath(); c2.fill();
+        c2.fillStyle = 'rgba(255,220,80,.6)';
+        c2.beginPath(); c2.moveTo(cx2 - bw2*.2, by2); c2.lineTo(cx2, by2 + bh*.1);
+        c2.lineTo(cx2 + bw2*.2, by2); c2.closePath(); c2.fill();
+        // 尾翼
+        c2.fillStyle = '#c0c8d0';
+        c2.beginPath(); c2.moveTo(cx2 - bw2*.5, by2); c2.lineTo(cx2 - bw2*.5, by2 - bh*.15);
+        c2.lineTo(cx2 - bw2*.15, by2 - bh*.12); c2.closePath(); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 1.5; c2.stroke();
+        c2.beginPath(); c2.moveTo(cx2 + bw2*.5, by2); c2.lineTo(cx2 + bw2*.5, by2 - bh*.15);
+        c2.lineTo(cx2 + bw2*.15, by2 - bh*.12); c2.closePath(); c2.fill(); c2.stroke();
+        // 主体
+        c2.fillStyle = '#e8eef5';
+        c2.fillRect(cx2 - bw2*.5, topY + bh*.12, bw2, bh*.88);
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.strokeRect(cx2 - bw2*.5, topY + bh*.12, bw2, bh*.88);
+        c2.fillStyle = '#c0c8d0'; c2.fillRect(cx2, topY + bh*.12, bw2*.5, bh*.88);
+        // 窗户
+        c2.fillStyle = '#4cc9f0';
+        c2.beginPath(); c2.arc(cx2, topY + bh*.3, bw2*.18, 0, 6.283); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 1.5; c2.stroke();
+        c2.fillStyle = 'rgba(255,255,255,.5)'; c2.fillRect(cx2 - bw2*.1, topY + bh*.27, bw2*.08, bw2*.08);
+        // 头锥
+        c2.fillStyle = '#e8b04b';
+        c2.beginPath(); c2.moveTo(cx2, topY); c2.lineTo(cx2 + bw2*.5, topY + bh*.12);
+        c2.lineTo(cx2 - bw2*.5, topY + bh*.12); c2.closePath(); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+        // 条纹
+        c2.fillStyle = accent; c2.fillRect(cx2 - bw2*.5, topY + bh*.55, bw2, 3);
+        drawLabel(topY);
+      };
+      /* ===== 2. 沙丘（dawn） ===== */
+      const drawDune = (h) => {
+        drawBase();
+        const dw = BW * 1.4, dh = h * .65;
+        // 主沙丘（平滑曲线）
+        c2.fillStyle = '#d4b585';
+        c2.beginPath(); c2.moveTo(cx2 - dw*.5, by2);
+        c2.quadraticCurveTo(cx2 - dw*.25, by2 - dh*.85, cx2, by2 - dh);
+        c2.quadraticCurveTo(cx2 + dw*.25, by2 - dh*.85, cx2 + dw*.5, by2);
+        c2.closePath(); c2.fill();
+        // 阴影面
+        c2.fillStyle = '#a8916e';
+        c2.beginPath(); c2.moveTo(cx2, by2 - dh);
+        c2.quadraticCurveTo(cx2 + dw*.25, by2 - dh*.85, cx2 + dw*.5, by2);
+        c2.lineTo(cx2, by2); c2.closePath(); c2.fill();
+        // 高光
+        c2.fillStyle = 'rgba(255,243,215,.4)';
+        c2.beginPath(); c2.moveTo(cx2 - dw*.15, by2 - dh*.85);
+        c2.quadraticCurveTo(cx2, by2 - dh*.95, cx2 + dw*.05, by2 - dh*.7);
+        c2.quadraticCurveTo(cx2 - dw*.1, by2 - dh*.6, cx2 - dw*.15, by2 - dh*.85);
+        c2.closePath(); c2.fill();
+        // 沙纹
+        c2.strokeStyle = 'rgba(120,95,60,.25)'; c2.lineWidth = 1.5;
+        for (let i = 0; i < 4; i++){
+          const yy = by2 - dh * (.2 + i * .15);
+          c2.beginPath(); c2.moveTo(cx2 - dw*.35 + i*5, yy);
+          c2.quadraticCurveTo(cx2, yy - 4, cx2 + dw*.35 - i*5, yy); c2.stroke();
+        }
+        // 远处小沙丘
+        c2.globalAlpha = .5;
+        c2.fillStyle = '#c4a87e';
+        c2.beginPath(); c2.moveTo(cx2 - BW*1.1, by2);
+        c2.quadraticCurveTo(cx2 - BW*.85, by2 - dh*.4, cx2 - BW*.6, by2);
+        c2.closePath(); c2.fill();
+        c2.globalAlpha = 1;
+        drawLabel(by2 - dh);
+      };
+      /* ===== 3. 仙人掌（oasis） ===== */
+      const drawCactus = (h) => {
+        drawBase();
+        const tw = Math.max(14, W * .1), th2 = h * .82, topY = by2 - th2;
+        // 花盆
+        c2.fillStyle = '#a06a3a';
+        c2.fillRect(cx2 - tw*.7, by2 - tw*.3, tw*1.4, tw*.3);
+        c2.strokeStyle = LINE; c2.lineWidth = 1.5; c2.strokeRect(cx2 - tw*.7, by2 - tw*.3, tw*1.4, tw*.3);
+        // 主茎
+        c2.fillStyle = '#4a9a5a';
+        c2.beginPath();
+        c2.roundRect ? c2.roundRect(cx2 - tw*.3, topY, tw*.6, th2, tw*.15) :
+          c2.rect(cx2 - tw*.3, topY, tw*.6, th2);
+        c2.fill(); c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+        // 左臂
+        c2.fillStyle = '#4a9a5a';
+        c2.fillRect(cx2 - tw*.65, topY + th2*.25, tw*.35, tw*.3);
+        c2.fillRect(cx2 - tw*.65, topY + th2*.25, tw*.15, th2*.25);
+        c2.strokeStyle = LINE; c2.lineWidth = 1.5;
+        c2.strokeRect(cx2 - tw*.65, topY + th2*.25, tw*.35, tw*.3);
+        c2.strokeRect(cx2 - tw*.65, topY + th2*.25, tw*.15, th2*.25);
+        // 右臂
+        c2.fillRect(cx2 + tw*.3, topY + th2*.4, tw*.35, tw*.3);
+        c2.fillRect(cx2 + tw*.5, topY + th2*.4, tw*.15, th2*.2);
+        c2.strokeRect(cx2 + tw*.3, topY + th2*.4, tw*.35, tw*.3);
+        c2.strokeRect(cx2 + tw*.5, topY + th2*.4, tw*.15, th2*.2);
+        // 暗面
+        c2.fillStyle = '#3a7a4a'; c2.fillRect(cx2, topY, tw*.3, th2);
+        // 刺
+        c2.fillStyle = 'rgba(255,255,200,.6)';
+        for (let i = 0; i < 12; i++){
+          const yy = topY + 6 + Math.random() * (th2 - 12);
+          c2.fillRect(cx2 - tw*.3 + Math.random()*2, yy, 1, 3);
+          c2.fillRect(cx2 + tw*.15 + Math.random()*2, yy, 1, 3);
+        }
+        // 花
+        c2.fillStyle = '#e85878';
+        c2.beginPath(); c2.arc(cx2, topY - 2, tw*.15, 0, 6.283); c2.fill();
+        c2.fillStyle = '#ffd0d8'; c2.beginPath(); c2.arc(cx2 - 1, topY - 3, tw*.06, 0, 6.283); c2.fill();
+        drawLabel(topY);
+      };
+      /* ===== 4. 火山口（ember） ===== */
+      const drawVolcano = (h) => {
+        drawBase();
+        const vw = BW * 1.1, vh = h * .75, topY = by2 - vh;
+        // 火山体
+        c2.fillStyle = '#5a4030';
+        c2.beginPath(); c2.moveTo(cx2 - vw*.5, by2); c2.lineTo(cx2 - vw*.12, topY);
+        c2.lineTo(cx2 + vw*.12, topY); c2.lineTo(cx2 + vw*.5, by2); c2.closePath(); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+        // 暗面
+        c2.fillStyle = '#3a2820';
+        c2.beginPath(); c2.moveTo(cx2, topY); c2.lineTo(cx2 + vw*.12, topY);
+        c2.lineTo(cx2 + vw*.5, by2); c2.lineTo(cx2, by2); c2.closePath(); c2.fill();
+        // 岩浆裂缝
+        c2.strokeStyle = 'rgba(255,100,30,.6)'; c2.lineWidth = 2;
+        c2.beginPath(); c2.moveTo(cx2 - vw*.3, by2 - vh*.3);
+        c2.lineTo(cx2 - vw*.15, by2 - vh*.5); c2.lineTo(cx2 - vw*.05, by2 - vh*.65);
+        c2.stroke();
+        c2.beginPath(); c2.moveTo(cx2 + vw*.2, by2 - vh*.4);
+        c2.lineTo(cx2 + vw*.1, by2 - vh*.55); c2.stroke();
+        // 火山口
+        c2.fillStyle = '#1a0a05';
+        c2.beginPath(); c2.ellipse(cx2, topY, vw*.12, vw*.04, 0, 0, 6.283); c2.fill();
+        // 岩浆光
+        c2.fillStyle = 'rgba(255,120,30,.8)';
+        c2.beginPath(); c2.ellipse(cx2, topY, vw*.1, vw*.03, 0, 0, 6.283); c2.fill();
+        c2.fillStyle = 'rgba(255,200,80,.6)';
+        c2.beginPath(); c2.ellipse(cx2, topY - 1, vw*.06, vw*.02, 0, 0, 6.283); c2.fill();
+        // 烟
+        c2.globalAlpha = .35;
+        c2.fillStyle = '#888';
+        for (let i = 0; i < 5; i++){
+          const sy = topY - 6 - i * 7, sr = 4 + i * 2;
+          c2.beginPath(); c2.arc(cx2 + Math.sin(i)*3, sy, sr, 0, 6.283); c2.fill();
+        }
+        c2.globalAlpha = 1;
+        drawLabel(topY - 20);
+      };
+      /* ===== 5. 烽火台（greatwall） ===== */
+      const drawBeacon = (h) => {
+        drawBase();
+        const tw = Math.max(22, W * .16), floors = Math.max(2, Math.min(5, Math.round(h / (H * .12))));
+        const fh = h * .82 / floors, topY = by2 - floors * fh;
+        let yB = by2;
+        for (let i = 0; i < floors; i++){
+          const yT = yB - fh, Wi = tw * (1 - i * .05);
+          // 墙体
+          c2.fillStyle = '#b8654a';
+          c2.fillRect(cx2 - Wi*.5, yT, Wi, fh);
+          c2.strokeStyle = LINE; c2.lineWidth = 2; c2.strokeRect(cx2 - Wi*.5, yT, Wi, fh);
+          // 砖纹
+          c2.strokeStyle = 'rgba(100,75,45,.3)'; c2.lineWidth = 1;
+          for (let r = 0; r < 3; r++){
+            const yy = yT + (r + .5) * fh / 3;
+            c2.beginPath(); c2.moveTo(cx2 - Wi*.5, yy); c2.lineTo(cx2 + Wi*.5, yy); c2.stroke();
+          }
+          // 窗口
+          if (i < floors - 1){
+            c2.fillStyle = '#3a2a18';
+            c2.fillRect(cx2 - Wi*.12, yT + fh*.25, Wi*.24, fh*.3);
+            c2.strokeStyle = LINE; c2.lineWidth = 1; c2.strokeRect(cx2 - Wi*.12, yT + fh*.25, Wi*.24, fh*.3);
+          }
+          // 屋檐（中式飞檐）
+          if (i < floors - 1 || true){
+            c2.fillStyle = '#5a2010';
+            c2.beginPath(); c2.moveTo(cx2 - Wi*.8, yT);
+            c2.lineTo(cx2 - Wi*.5, yT - fh*.25); c2.lineTo(cx2 + Wi*.5, yT - fh*.25);
+            c2.lineTo(cx2 + Wi*.8, yT); c2.closePath(); c2.fill();
+            // 翘角
+            c2.fillStyle = '#5a2010';
+            c2.beginPath(); c2.moveTo(cx2 - Wi*.8, yT); c2.lineTo(cx2 - Wi*.85, yT - fh*.3);
+            c2.lineTo(cx2 - Wi*.75, yT - fh*.25); c2.closePath(); c2.fill();
+            c2.beginPath(); c2.moveTo(cx2 + Wi*.8, yT); c2.lineTo(cx2 + Wi*.85, yT - fh*.3);
+            c2.lineTo(cx2 + Wi*.75, yT - fh*.25); c2.closePath(); c2.fill();
+            c2.strokeStyle = LINE; c2.lineWidth = 1.5; c2.stroke();
+            // 瓦楞
+            c2.strokeStyle = 'rgba(60,20,10,.4)'; c2.lineWidth = 1;
+            for (let v = -2; v <= 2; v++){
+              c2.beginPath(); c2.moveTo(cx2 + v * Wi*.12, yT - fh*.12);
+              c2.lineTo(cx2 + v * Wi*.12, yT); c2.stroke();
+            }
+          }
+          yB = yT - fh*.12;
+        }
+        // 顶上火光
+        c2.fillStyle = 'rgba(255,160,40,.7)';
+        c2.beginPath(); c2.arc(cx2, topY - fh*.12 - 4, 4, 0, 6.283); c2.fill();
+        c2.fillStyle = 'rgba(255,220,100,.5)';
+        c2.beginPath(); c2.arc(cx2, topY - fh*.12 - 5, 2, 0, 6.283); c2.fill();
+        drawLabel(topY - fh*.12);
+      };
+      /* ===== 6. 金字塔（pyramid） ===== */
+      const drawPyramid = (h) => {
+        drawBase();
+        const pw = BW * 1.2, ph = h * .8, topY = by2 - ph;
+        // 左面
+        c2.fillStyle = '#d4a85a';
+        c2.beginPath(); c2.moveTo(cx2, topY); c2.lineTo(cx2 - pw*.5, by2);
+        c2.lineTo(cx2, by2); c2.closePath(); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+        // 右面
+        c2.fillStyle = '#a87a30';
+        c2.beginPath(); c2.moveTo(cx2, topY); c2.lineTo(cx2 + pw*.5, by2);
+        c2.lineTo(cx2, by2); c2.closePath(); c2.fill(); c2.stroke();
+        // 砖纹（横线）
+        c2.strokeStyle = 'rgba(100,70,30,.3)'; c2.lineWidth = 1;
+        for (let i = 1; i < 6; i++){
+          const yy = topY + (ph * i / 6);
+          const ww = pw * (i / 6) * .5;
+          c2.beginPath(); c2.moveTo(cx2 - ww, yy); c2.lineTo(cx2 + ww, yy); c2.stroke();
+        }
+        // 砖缝（竖线交错）
+        for (let i = 1; i < 6; i++){
+          const yy = topY + (ph * i / 6);
+          const ww = pw * (i / 6) * .5;
+          c2.beginPath(); c2.moveTo(cx2, yy); c2.lineTo(cx2 + ww * .5, yy + ph/12); c2.stroke();
+        }
+        // 顶部光
+        c2.fillStyle = 'rgba(255,240,200,.5)';
+        c2.beginPath(); c2.moveTo(cx2, topY); c2.lineTo(cx2 - 4, topY + 6);
+        c2.lineTo(cx2 + 4, topY + 6); c2.closePath(); c2.fill();
+        drawLabel(topY);
+      };
+      /* ===== 7. 埃菲尔铁塔（louvre）· 剪影版 ===== */
+      const drawEiffel = (h) => {
+        drawBase();
+        const ew = Math.max(30, W * .22), eh = h * .9, topY = by2 - eh;
+        // 宽底梯形（四腿合一的剪影）
+        c2.fillStyle = '#7a5a2a';
+        c2.beginPath();
+        c2.moveTo(cx2 - ew*.5, by2);
+        c2.lineTo(cx2 - ew*.12, topY + eh*.35);
+        c2.lineTo(cx2 + ew*.12, topY + eh*.35);
+        c2.lineTo(cx2 + ew*.5, by2);
+        c2.closePath(); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+        // 暗面
+        c2.fillStyle = '#5a3a1a';
+        c2.beginPath();
+        c2.moveTo(cx2, topY + eh*.35);
+        c2.lineTo(cx2 + ew*.12, topY + eh*.35);
+        c2.lineTo(cx2 + ew*.5, by2);
+        c2.lineTo(cx2, by2);
+        c2.closePath(); c2.fill();
+        // 交叉网格
+        c2.strokeStyle = 'rgba(200,170,120,.5)'; c2.lineWidth = 1.5;
+        for (let i = 0; i < 4; i++){
+          const yy = by2 - eh * (.08 + i * .12);
+          const ww = ew * (.42 - i * .07);
+          c2.beginPath(); c2.moveTo(cx2 - ww, yy); c2.lineTo(cx2 + ww, yy); c2.stroke();
+          c2.beginPath(); c2.moveTo(cx2 - ww, yy); c2.lineTo(cx2 + ww, yy + eh*.06); c2.stroke();
+          c2.beginPath(); c2.moveTo(cx2 + ww, yy); c2.lineTo(cx2 - ww, yy + eh*.06); c2.stroke();
+        }
+        // 平台
+        c2.fillStyle = '#6a4a2a';
+        c2.fillRect(cx2 - ew*.14, topY + eh*.35, ew*.28, 4);
+        c2.fillRect(cx2 - ew*.28, topY + eh*.6, ew*.56, 4);
+        c2.strokeStyle = LINE; c2.lineWidth = 1;
+        c2.strokeRect(cx2 - ew*.14, topY + eh*.35, ew*.28, 4);
+        c2.strokeRect(cx2 - ew*.28, topY + eh*.6, ew*.56, 4);
+        // 塔身收窄段
+        c2.fillStyle = '#8a6a3a';
+        c2.fillRect(cx2 - ew*.1, topY + eh*.35, ew*.2, eh*.65);
+        c2.strokeStyle = LINE; c2.lineWidth = 1.5; c2.strokeRect(cx2 - ew*.1, topY + eh*.35, ew*.2, eh*.65);
+        // 天线
+        c2.strokeStyle = '#6a4a2a'; c2.lineWidth = 3;
+        c2.beginPath(); c2.moveTo(cx2, topY + eh*.35); c2.lineTo(cx2, topY); c2.stroke();
+        // 灯
+        c2.fillStyle = accent;
+        c2.beginPath(); c2.arc(cx2, topY, 4, 0, 6.283); c2.fill();
+        drawLabel(topY);
+      };
+      /* ===== 8. 圣彼得堡模型（petersburg） ===== */
+      const drawPetersburg = (h) => {
+        drawBase();
+        const bw2 = Math.max(28, W * .2), bh = h * .7, topY = by2 - bh;
+        // 主体
+        c2.fillStyle = '#4a7a9a';
+        c2.fillRect(cx2 - bw2*.5, topY + bh*.3, bw2, bh*.7);
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.strokeRect(cx2 - bw2*.5, topY + bh*.3, bw2, bh*.7);
+        // 柱廊
+        c2.fillStyle = '#e8eef5';
+        c2.fillRect(cx2 - bw2*.5, topY + bh*.45, bw2, bh*.1);
+        for (let i = 0; i < 5; i++){
+          const px = cx2 - bw2*.4 + i * bw2*.2;
+          c2.fillStyle = '#d0d8e0';
+          c2.fillRect(px - 2, topY + bh*.3, 4, bh*.15);
+          c2.strokeStyle = LINE; c2.lineWidth = 1; c2.strokeRect(px - 2, topY + bh*.3, 4, bh*.15);
+        }
+        // 屋顶（三角形山花）
+        c2.fillStyle = '#4a7a9a';
+        c2.beginPath(); c2.moveTo(cx2, topY + bh*.15); c2.lineTo(cx2 + bw2*.5, topY + bh*.3);
+        c2.lineTo(cx2 - bw2*.5, topY + bh*.3); c2.closePath(); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+        // 窗户
+        c2.fillStyle = '#3a5a7a';
+        for (let i = 0; i < 4; i++){
+          const wx = cx2 - bw2*.35 + i * bw2*.22;
+          c2.fillRect(wx, topY + bh*.55, bw2*.12, bh*.12);
+        }
+        // 洋葱顶
+        c2.fillStyle = '#4cc9f0';
+        // 洋葱顶（圆形穹顶 + 尖顶）
+        c2.fillStyle = '#4cc9f0';
+        c2.beginPath(); c2.arc(cx2, topY + bh*.05, bw2*.15, 0, 6.283); c2.fill();
+        c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+        // 尖顶
+        c2.fillStyle = '#4cc9f0';
+        c2.beginPath(); c2.moveTo(cx2, topY - bh*.12);
+        c2.lineTo(cx2 - bw2*.06, topY + bh*.02);
+        c2.lineTo(cx2 + bw2*.06, topY + bh*.02);
+        c2.closePath(); c2.fill(); c2.stroke();
+        // 十字
+        c2.strokeStyle = accent; c2.lineWidth = 2;
+        c2.beginPath(); c2.moveTo(cx2, topY - bh*.08); c2.lineTo(cx2, topY - bh*.14);
+        c2.moveTo(cx2 - 3, topY - bh*.11); c2.lineTo(cx2 + 3, topY - bh*.11); c2.stroke();
+        // 两侧小穹顶
+        c2.fillStyle = '#4cc9f0';
+        c2.beginPath(); c2.ellipse(cx2 - bw2*.4, topY + bh*.28, bw2*.06, bh*.04, 0, 0, 6.283); c2.fill();
+        c2.beginPath(); c2.ellipse(cx2 + bw2*.4, topY + bh*.28, bw2*.06, bh*.04, 0, 0, 6.283); c2.fill();
+        drawLabel(topY - bh*.14);
+      };
+      /* —— 分发 —— */
+      switch (th){
+        case 'starry': drawRocket(h); break;
+        case 'dawn': drawDune(h); break;
+        case 'oasis': drawCactus(h); break;
+        case 'ember': drawVolcano(h); break;
+        case 'greatwall': drawBeacon(h); break;
+        case 'pyramid': drawPyramid(h); break;
+        case 'louvre': drawEiffel(h); break;
+        case 'petersburg': drawPetersburg(h); break;
+        default: drawRocket(h);
+      }
+      return oc;
+    };
     const draw = (t) => {
         if (!cv.isConnected){ if (raf) cancelAnimationFrame(raf); return; }
         raf = requestAnimationFrame(draw);
@@ -229,11 +566,11 @@ const DuneFX = {
         const kind = kindOf();
         if (!low){
           const wBase = Math.max(30, W * .16);
-          for (let i = 0; i < 6; i++){                            // 漂浮主题粒子
-            const ph = (t / 1400 + i * .57) % 1;
-            const px2 = cx + Math.sin(i * 2.7 + ph * 4) * (wBase / 2 + 18);
-            const py = topY - 26 + ph * (h + 30);
-            drawParticle(ctx, px2, py, 3, kind, (1 - ph) * .8);
+          for (let i = 0; i < 14; i++){                          // 漂浮主题粒子
+            const ph = (t / 1400 + i * .35) % 1;
+            const px2 = cx + Math.sin(i * 2.7 + ph * 4) * (wBase / 2 + 25);
+            const py = topY - 35 + ph * (h + 50);
+            drawParticle(ctx, px2, py, 6, kind, (1 - ph) * .9);
           }
         }
         if (_burst){                                               // 崩塌散开粒子
