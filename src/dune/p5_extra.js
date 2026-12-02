@@ -127,78 +127,120 @@ const DuneFX = {
     };
     const PARTICLES = { starry:'star', dawn:'sand', oasis:'drop', ember:'flame', greatwall:'brick', pyramid:'pyramid', louvre:'rooster', petersburg:'snow' };
     const kindOf = () => PARTICLES[themeId()] || 'sand';
+    /* —— v3.4 等距 2.5D 沙塔：菱形基座 + 阶梯分层 + 暖沙三面色 + 沙砾颗粒 + 远景剪影 —— */
+    /* —— v3.4.1 全分辨率等距 2.5D 沙塔：硬边轮廓 + 三面色 + 2px 沙砾块 —— */
     const buildStatic = (W, H, cx, baseY, h, nw) => {
-      const PX = 6;
       const oc = document.createElement('canvas');
-      oc.width = Math.max(2, Math.round(W / PX)); oc.height = Math.max(2, Math.round(H / PX));
+      oc.width = Math.max(2, Math.round(W * dpr)); oc.height = Math.max(2, Math.round(H * dpr));
       const c2 = oc.getContext('2d');
-      const w2 = oc.width, h2 = oc.height, cx2 = w2 / 2, by2 = h2 * .93, hpx = h / PX;
-      const bands = [['rgba(232,176,75,.05)', .98], ['rgba(232,176,75,.12)', .995], ['rgba(232,176,75,.2)', 1]];
-      bands.forEach(([cl, yy], i) => { c2.fillStyle = cl; c2.fillRect(0, h2 * (yy - .06 + i * .012), w2, h2 * .07); });
-      c2.fillStyle = 'rgba(143,124,240,.10)'; c2.fillRect(w2 * .5, h2 * .8, w2 * .5, h2 * .2);
-      const layers = 9, kind = kindOf();
-      for (let i = 0; i < layers; i++){
-        const f = i / layers;
-        const y = by2 - hpx * f;
-        const wBase = Math.max(7, w2 * .16);
-        const w = wBase * (1 - f * .82);
-        const hh = Math.max(2, hpx / layers * 1.06);
-        c2.fillStyle = `rgba(${243 - f * 11 | 0},${211 - f * 35 | 0},${138 - f * 63 | 0},${(.5 + f * .45).toFixed(2)})`;
-        c2.fillRect(Math.round(cx2 - w / 2), Math.round(y - hh), Math.round(w), Math.round(hh));
-        c2.strokeStyle = 'rgba(11,14,23,.5)'; c2.lineWidth = 1;
-        c2.strokeRect(Math.round(cx2 - w / 2) + .5, Math.round(y - hh) + .5, Math.round(w) - 1, Math.round(hh) - 1);
-        if (i < layers - 2){                              // 每层顶部 2 粒主题粒子装饰
-          drawParticle(c2, Math.round(cx2 - w * .32), Math.round(y - hh - 3), 3, kind, .95);
-          drawParticle(c2, Math.round(cx2 + w * .3), Math.round(y - hh - 4), 3, kind, .9);
+      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cx2 = cx, by2 = baseY;
+      const BW = Math.max(40, W * .30);                                  // 底层菱形全宽（2:1 等距）
+      const L = Math.max(4, Math.min(9, Math.round(h / (H * .075))));   // 阶梯层数随塔高
+      const lh = Math.max(8, (h * .82) / L);                            // 每层屏幕高
+      let accent = '#e8b04b';
+      try { accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent; } catch(e){}
+      const LINE = 'rgba(64,46,26,.92)';
+      /* 地面菱形基座（暖沙 + 颗粒） */
+      c2.fillStyle = '#b7a68e';
+      c2.beginPath(); c2.moveTo(cx2, by2 - BW * .75); c2.lineTo(cx2 + BW * 1.5, by2);
+      c2.lineTo(cx2, by2 + BW * .75); c2.lineTo(cx2 - BW * 1.5, by2); c2.closePath(); c2.fill();
+      c2.strokeStyle = LINE; c2.lineWidth = 2; c2.stroke();
+      for (let i = 0; i < 34; i++){ const a = Math.random() * 6.283, r = Math.random() * BW * 1.35;
+        c2.fillStyle = Math.random() < .5 ? 'rgba(120,95,60,.35)' : 'rgba(255,240,210,.4)';
+        const gx = Math.round(cx2 + Math.cos(a) * r), gy = Math.round(by2 + Math.sin(a) * r * .5);
+        c2.fillRect(gx, gy, 2, 2); }
+      /* 远景小金字塔剪影（三角轮廓，空气透视） */
+      c2.globalAlpha = .8;
+      const mx = cx2 - BW * 1.25, mw = BW * .72, mh = BW * .62;
+      c2.fillStyle = '#6f5c40';
+      c2.beginPath(); c2.moveTo(mx, by2 - mh); c2.lineTo(mx + mw * .55, by2); c2.lineTo(mx - mw * .55, by2); c2.closePath(); c2.fill();
+      c2.fillStyle = '#5c4c34';
+      c2.beginPath(); c2.moveTo(mx, by2 - mh); c2.lineTo(mx, by2); c2.lineTo(mx - mw * .55, by2); c2.closePath(); c2.fill();
+      c2.strokeStyle = 'rgba(50,36,22,.85)'; c2.lineWidth = 1.5;
+      c2.beginPath(); c2.moveTo(mx, by2 - mh); c2.lineTo(mx + mw * .55, by2); c2.stroke();
+      c2.globalAlpha = 1;
+      /* 阶梯塔身（画家算法：底→顶，每层左面→右面→顶面，硬边描线） */
+      for (let i = 0; i < L; i++){
+          const Wi = BW * (1 - i * .12);
+          const yT = by2 - (i + 1) * lh, yB = yT + lh;
+          /* 左面 */
+          c2.fillStyle = '#d4b585';
+          c2.beginPath(); c2.moveTo(cx2 - Wi / 2, yT); c2.lineTo(cx2, yT + Wi / 4);
+          c2.lineTo(cx2, yB + Wi / 4); c2.lineTo(cx2 - Wi / 2, yB); c2.closePath(); c2.fill();
+          c2.strokeStyle = LINE; c2.lineWidth = 1.8; c2.stroke();
+          /* 右面 */
+          c2.fillStyle = '#8a7248';
+          c2.beginPath(); c2.moveTo(cx2, yT + Wi / 4); c2.lineTo(cx2 + Wi / 2, yT);
+          c2.lineTo(cx2 + Wi / 2, yB); c2.lineTo(cx2, yB + Wi / 4); c2.closePath(); c2.fill(); c2.stroke();
+          /* 顶面（菱形 + 顶棱高光） */
+          c2.fillStyle = '#f7ecd0';
+          c2.beginPath(); c2.moveTo(cx2, yT - Wi / 4); c2.lineTo(cx2 + Wi / 2, yT);
+          c2.lineTo(cx2, yT + Wi / 4); c2.lineTo(cx2 - Wi / 2, yT); c2.closePath(); c2.fill(); c2.stroke();
+          c2.strokeStyle = 'rgba(255,248,225,.8)'; c2.lineWidth = 1.5;
+          c2.beginPath(); c2.moveTo(cx2, yT - Wi / 4); c2.lineTo(cx2 + Wi / 2, yT); c2.stroke();
+          /* 沙砾颗粒（2px 方块块） */
+          const n = Math.round(Wi * lh / 55);
+          for (let q = 0; q < n; q++){ const gx = cx2 + (Math.random() - .5) * Wi * .9, gy = yT + 2 + Math.random() * (lh - 4);
+            c2.fillStyle = Math.random() < .5 ? 'rgba(110,85,55,.4)' : 'rgba(255,243,215,.5)';
+            c2.fillRect(Math.round(gx), Math.round(gy), 2, 2); }
+          /* 顶面菱形颗粒 */
+          const tn = Math.round(Wi / 9);
+          for (let q = 0; q < tn; q++){ const a = Math.random() * 6.283, rr = Math.random() * Wi * .4;
+            c2.fillStyle = Math.random() < .5 ? 'rgba(110,85,55,.35)' : 'rgba(255,248,225,.55)';
+            c2.fillRect(Math.round(cx2 + Math.cos(a) * rr), Math.round(yT + Wi / 8 + Math.sin(a) * rr * .5), 2, 2); }
+          /* 主题色碎片点缀 */
+          if (i % 2 === 1){ c2.fillStyle = accent; c2.globalAlpha = .85;
+            c2.fillRect(Math.round(cx2 - Wi * .2), Math.round(yT + Wi / 9), 3, 3);
+            c2.fillRect(Math.round(cx2 + Wi * .12), Math.round(yT + Wi / 11), 2, 2); c2.globalAlpha = 1; }
         }
-      }
-      drawParticle(c2, Math.round(cx2), Math.round(by2 - hpx - 6), 4, kind, 1);  // 塔顶主粒子
-      c2.font = 'bold 5px DunePix, monospace';
-      c2.fillStyle = 'rgba(185,180,200,.95)'; c2.textAlign = 'center';
-      c2.fillText('塔高 ' + fmt(nw) + ' 元', cx2, Math.round(by2 - hpx - 10));
-      return oc;
-    };
+        /* 塔顶主题粒子（塔尖上方留白处，不遮挡塔体） */
+        c2.fillStyle = 'rgba(255,240,190,.25)'; c2.beginPath(); c2.arc(cx2, by2 - L * lh - 16, 9, 0, 6.283); c2.fill();drawParticle(c2, Math.round(cx2), Math.round(by2 - L * lh - 16), 5, kindOf(), 1);
+        c2.font = 'bold 10px DunePix, monospace';
+        c2.fillStyle = 'rgba(90,70,40,.95)'; c2.textAlign = 'center';
+        c2.fillText('塔高 ' + fmt(nw) + ' 元', cx2, Math.round(by2 - L * lh - 26));
+        return oc;
+      };
     const draw = (t) => {
-      if (!cv.isConnected){ if (raf) cancelAnimationFrame(raf); return; }
-      raf = requestAnimationFrame(draw);
-      if (document.hidden){ _lastT = t; return; }
-      if (t - _lastT < 38){ return; }                            // ~24fps
-      _lastT = t;
-      const W = cv.clientWidth, H = cv.clientHeight;
-      if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      const low = document.body.classList.contains('dune-low-motion');
-      const cx = W/2, baseY = H * .93;
-      const nw = Math.max(0, this._towerNw !== undefined ? this._towerNw : netWorth);
-      const hMax = H * .62;
-      const h0 = Math.min(hMax, Math.sqrt(nw) / 158 * hMax);
-      if (!this._tp) this._tp = { v: 0, vv: 0, t: 0 };
-      const tp = this._tp;
-      if (tp.t > 0){ tp.t = Math.max(0, tp.t - 38); tp.v = tp.v * .92 + tp.vv * .08; }
-      else { tp.v *= .9; if (Math.abs(tp.v) < .3) tp.v = 0; }
-      const h = Math.max(4, h0 + tp.v);
-      const key = W + '_' + h.toFixed(1) + '_' + nw.toFixed(0) + '_' + themeId();
-      if (key !== _staticKey){ _static = buildStatic(W, H, cx, baseY, h, nw); _staticKey = key; }
-      ctx.clearRect(0, 0, W, H);
-      if (_static) ctx.drawImage(_static, 0, 0, W, H);
-      const topY = baseY - h;
-      const kind = kindOf();
-      if (!low){
-        const wBase = Math.max(30, W * .16);
-        for (let i = 0; i < 6; i++){                            // 漂浮主题粒子
-          const ph = (t / 1400 + i * .57) % 1;
-          const px2 = cx + Math.sin(i * 2.7 + ph * 4) * (wBase / 2 + 18);
-          const py = topY - 26 + ph * (h + 30);
-          const dir = kind === 'flame' ? (1 - ph) : (1 - ph);
-          drawParticle(ctx, px2, py, 3, kind, dir * .8);
+        if (!cv.isConnected){ if (raf) cancelAnimationFrame(raf); return; }
+        raf = requestAnimationFrame(draw);
+        if (document.hidden){ _lastT = t; return; }
+        if (t - _lastT < 38){ return; }                            // ~24fps
+        _lastT = t;
+        const W = cv.clientWidth, H = cv.clientHeight;
+        if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        const low = document.body.classList.contains('dune-low-motion');
+        const cx = W/2, baseY = H * .93;
+        const nw = Math.max(0, this._towerNw !== undefined ? this._towerNw : netWorth);
+        const hMax = H * .62;
+        const h0 = hMax * (0.2 + 0.8 * Math.min(1, Math.sqrt(nw) / 158));
+        if (!this._tp) this._tp = { v: 0, vv: 0, t: 0 };
+        const tp = this._tp;
+        if (tp.t > 0){ tp.t = Math.max(0, tp.t - 38); tp.v = tp.v * .92 + tp.vv * .08; }
+        else { tp.v *= .9; if (Math.abs(tp.v) < .3) tp.v = 0; }
+        const h = Math.max(10, h0 + tp.v);
+        const key = W + '_' + h.toFixed(1) + '_' + nw.toFixed(0) + '_' + themeId();
+        if (key !== _staticKey){ _static = buildStatic(W, H, cx, baseY, h, nw); _staticKey = key; }
+        ctx.clearRect(0, 0, W, H);
+        if (_static) ctx.drawImage(_static, 0, 0, W, H);
+        const topY = baseY - h;
+        const kind = kindOf();
+        if (!low){
+          const wBase = Math.max(30, W * .16);
+          for (let i = 0; i < 6; i++){                            // 漂浮主题粒子
+            const ph = (t / 1400 + i * .57) % 1;
+            const px2 = cx + Math.sin(i * 2.7 + ph * 4) * (wBase / 2 + 18);
+            const py = topY - 26 + ph * (h + 30);
+            drawParticle(ctx, px2, py, 3, kind, (1 - ph) * .8);
+          }
         }
-      }
-      if (_burst){                                               // 崩塌散开粒子
-        _burst = _burntDraw(ctx, _burst, t);
-        if (!_burst && this._tp){ this._tp.v = 0; }
-      }
-    };
+        if (_burst){                                               // 崩塌散开粒子
+          _burst = _burntDraw(ctx, _burst, t);
+          if (!_burst && this._tp){ this._tp.v = 0; }
+        }
+      };
     const _burntDraw = (ctx2, parts, t) => {
       const alive = [];
       for (const p of parts){

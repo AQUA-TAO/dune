@@ -781,6 +781,31 @@ html[data-theme="dawn"] .quick-row .qbtn, html[data-theme="louvre"] .quick-row .
 /* 快捷分类 chips 像素化 */
 .cat-quick button{ border-radius:2px; border:1.5px solid var(--panel-bd) }
 .cat-quick button.on{ border-color:var(--accent); color:var(--accent); background:rgba(232,176,75,.1) }
+/* ============ v3.4 移动端精修（记一笔等页面手机适配） ============ */
+@media (max-width:860px){
+  .calc-grid{grid-template-columns:1fr}.calc-forms .grid.g3{grid-template-columns:1fr 1fr}
+  .calc-forms .grid.g3 .field:last-child{grid-column:1 / -1}
+  .calc-pad .ckey{height:50px}
+  .cat-quick button{padding:6px 10px;font-size:11.5px}
+  .cat-sub button{padding:4px 9px;font-size:11px}
+  .calc-ring .ring-wrap svg{width:96px;height:96px}
+  .calc-amount{font-size:32px}
+  .hero-money{font-size:26px}
+  .stat-big{font-size:19px}
+  .news-t{font-size:12px}
+  .quick-row .qbtn{flex:1 1 30%;padding:10px 6px;font-size:12.5px}
+  .ring-row{font-size:11.5px}
+}
+@media (max-width:560px){
+  .calc-forms .grid.g3{grid-template-columns:1fr}
+  .calc-pad .ckey{height:48px}
+  .cat-quick{gap:5px}.cat-quick button{min-width:0;white-space:nowrap}
+  .hero-money{font-size:22px}
+  .calc-amount{font-size:28px}
+  .news-row{padding:7px 2px}
+}
+/* 沙塔容器：暖沙底色（参考图米黄预览区） */
+.dash-tower{background:linear-gradient(180deg,rgba(233,221,198,.14) 0%,rgba(199,183,138,.26) 100%)!important}
 </style>
 </head>
 <body>
